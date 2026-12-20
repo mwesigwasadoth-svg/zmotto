@@ -1,11 +1,22 @@
 <?php
 declare(strict_types=1);
 
-$DB_HOST = getenv('DB_HOST') ?: '127.0.0.1';
-$DB_PORT = getenv('DB_PORT') ?: '5432';
-$DB_NAME = getenv('DB_NAME') ?: 'zmotto';
-$DB_USER = getenv('DB_USER') ?: 'postgres';
-$DB_PASS = getenv('DB_PASS') ?: '2004';
+$DATABASE_URL = getenv('DATABASE_URL');
+
+if ($DATABASE_URL) {
+    $url = parse_url($DATABASE_URL);
+    $DB_HOST = $url['host'] ?? '127.0.0.1';
+    $DB_PORT = $url['port'] ?? '5432';
+    $DB_USER = $url['user'] ?? 'postgres';
+    $DB_PASS = $url['pass'] ?? '';
+    $DB_NAME = ltrim($url['path'] ?? '/zmotto', '/');
+} else {
+    $DB_HOST = getenv('DB_HOST') ?: '127.0.0.1';
+    $DB_PORT = getenv('DB_PORT') ?: '5432';
+    $DB_NAME = getenv('DB_NAME') ?: 'zmotto';
+    $DB_USER = getenv('DB_USER') ?: 'postgres';
+    $DB_PASS = getenv('DB_PASS') ?: 'postgres';
+}
 
 try {
     $dsn = "pgsql:host={$DB_HOST};port={$DB_PORT};dbname={$DB_NAME}";
