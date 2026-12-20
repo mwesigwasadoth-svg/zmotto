@@ -1,0 +1,706 @@
+(function () {
+  'use strict';
+
+  const AUTH_API = 'api/auth.php';
+  const MAT_API  = 'api/materials.php';
+  const ADM_API  = 'api/admin.php';
+
+  const GOOGLE_CLIENT_ID = '41148655217-n2i7n9ml7abbrlmu375gej1gsa9rd5er.apps.googleusercontent.com';
+
+  let currentUser = null;
+  let resendTimer = null;
+
+  function $(sel, root = document) { return root.querySelector(sel); }
+  function $all(sel, root = document) { return Array.from(root.querySelectorAll(sel)); }
+
+  function showToast(message, type = '') {
+    const toast = $('#toast');
+    toast.textContent = message;
+    toast.className = 'toast show ' + type;
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 3200);
+  }
+
+  async function apiGet(url) {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    return res.json();
+  }
+
+  async function apiPostJson(url, payload) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload || {})
+    });
+    return res.json();
+  }
+
+  async function apiPostForm(url, formData) {
+    const res = await fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: formData
+    });
+    return res.json();
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  function showView(name) {
+    $all('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const menuToggle = $('#menuToggle');
+  const navMenu = $('#navMenu');
+
+  function closeMenu() {
+    navMenu.classList.remove('active');
+    const icon = menuToggle.querySelector('i');
+    if (icon) { icon.classList.remove('fa-times'); icon.classList.add('fa-bars'); }
+  }
+  function openMenu() {
+    navMenu.classList.add('active');
+    const icon = menuToggle.querySelector('i');
+    if (icon) { icon.classList.remove('fa-bars'); icon.classList.add('fa-times'); }
+  }
+
+  menuToggle.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (navMenu.classList.contains('active')) closeMenu(); else openMenu();
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!navMenu.contains(event.target) && !menuToggle.contains(event.target)) closeMenu();
+  });
+
+  document.addEventListener('click', function (e) {
+    const navEl = e.target.closest('[data-nav]');
+    if (!navEl) return;
+    e.preventDefault();
+    const target = navEl.dataset.nav;
+    closeMenu();
+
+    if (target === 'home') { showView('home'); return; }
+    if (target === 'gallery') { showView('home'); setTimeout(() => { const g = $('#gallery'); if (g) g.scrollIntoView({ behavior: 'smooth' }); }, 150); return; }
+    if (target === 'auth')  { showView('auth'); return; }
+    if (target === 'browse') {
+      if (!currentUser) { showToast('Please sign in first', 'error'); showView('auth'); return; }
+      showView('browse'); loadBrowse(); return;
+    }
+    if (target === 'upload') {
+      if (!currentUser || !['admin','super_admin'].includes(currentUser.role)) {
+        showToast('Admin or super admin only', 'error'); return;
+      }
+      showView('upload'); loadMyUploads(); return;
+    }
+    if (target === 'admin') {
+      if (!currentUser || currentUser.role !== 'super_admin') {
+        showToast('Super admin only', 'error'); return;
+      }
+      showView('admin'); loadAdminPanel(); return;
+    }
+  });
+
+  $('#logoHome').addEventListener('click', () => showView('home'));
+
+  $all('.auth-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const which = tab.dataset.tab;
+      $all('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === which));
+      $('#pane-login').classList.toggle('active', which === 'login');
+      $('#pane-register').classList.toggle('active', which === 'register');
+    });
+  });
+  $('#gotoRegister').addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[1].click(); });
+  $('#gotoLogin').addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[0].click(); });
+  $('#heroJoin').addEventListener('click', () => { showView('auth'); $all('.auth-tab')[1].click(); });
+
+  function bindEyeToggle(buttonId, inputId) {
+    const btn = document.getElementById(buttonId);
+    const input = document.getElementById(inputId);
+    if (!btn || !input) return;
+    btn.addEventListener('click', () => {
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      const icon = btn.querySelector('i');
+      if (icon) {
+        icon.classList.toggle('fa-eye', !isPassword);
+        icon.classList.toggle('fa-eye-slash', isPassword);
+      }
+    });
+  }
+  bindEyeToggle('toggleLoginPassword', 'password');
+  bindEyeToggle('toggleRegPassword', 'regPassword');
+  bindEyeToggle('toggleRegConfirm', 'regConfirm');
+
+  $('#loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const email = $('#email').value.trim();
+    const password = $('#password').value;
+    if (!email || !password) { showToast('Fill in all fields', 'error'); return; }
+
+    const btn = $('#loginBtn');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Signing in...';
+    btn.disabled = true;
+
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=login', { email, password });
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+        showToast(`Welcome, ${data.user.full_name}!`, 'success');
+        setTimeout(() => {
+          btn.innerHTML = original; btn.disabled = false;
+          showView('browse'); loadBrowse();
+        }, 900);
+      } else {
+        showToast(data.message || 'Login failed', 'error');
+        btn.innerHTML = original; btn.disabled = false;
+      }
+    } catch (err) {
+      showToast('Network error', 'error');
+      btn.innerHTML = original; btn.disabled = false;
+    }
+  });
+
+  const regPassword = $('#regPassword');
+  regPassword.addEventListener('input', function () {
+    const val = regPassword.value; let score = 0;
+    if (val.length >= 8) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const bar = $('#strengthBar'), text = $('#strengthText');
+    bar.style.width = (score / 4) * 100 + '%';
+    if (!val) { bar.style.background = 'transparent'; text.textContent = 'Use 8+ chars, letters & numbers'; text.style.color = '#64748b'; }
+    else if (score <= 1) { bar.style.background = '#ef4444'; text.textContent = 'Weak password'; text.style.color = '#ef4444'; }
+    else if (score === 2) { bar.style.background = '#f59e0b'; text.textContent = 'Fair password'; text.style.color = '#d97706'; }
+    else if (score === 3) { bar.style.background = '#22c55e'; text.textContent = 'Good password'; text.style.color = '#15803d'; }
+    else { bar.style.background = '#16a34a'; text.textContent = 'Strong password'; text.style.color = '#15803d'; }
+  });
+
+  $('#registerForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const full_name = $('#regName').value.trim();
+    const email = $('#regEmail').value.trim();
+    const phone = $('#regPhone').value.trim();
+    const password = regPassword.value;
+    const confirm_password = $('#regConfirm').value;
+
+    if (full_name.length < 3) { showToast('Full name must be 3+ chars', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Valid email required', 'error'); return; }
+    if (password.length < 8) { showToast('Password must be 8+ chars', 'error'); return; }
+    if (password !== confirm_password) { showToast('Passwords do not match', 'error'); return; }
+
+    const btn = $('#registerBtn');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating...';
+    btn.disabled = true;
+
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=register', { full_name, email, phone, password, confirm_password });
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+        showToast(`Welcome to Zmotto, ${data.user.full_name}!`, 'success');
+        $('#registerForm').reset();
+        $('#strengthBar').style.width = '0%';
+        setTimeout(() => {
+          btn.innerHTML = original; btn.disabled = false;
+          showView('browse'); loadBrowse();
+        }, 900);
+      } else {
+        showToast(data.message || 'Registration failed', 'error');
+        btn.innerHTML = original; btn.disabled = false;
+      }
+    } catch (err) {
+      showToast('Network error', 'error');
+      btn.innerHTML = original; btn.disabled = false;
+    }
+  });
+
+  const phoneBtn = $('#phoneBtn'), phonePanel = $('#phonePanel');
+  const phoneStep1 = $('#phoneStep1'), phoneStep2 = $('#phoneStep2');
+  const sendOtpBtn = $('#sendOtpBtn'), verifyOtpBtn = $('#verifyOtpBtn');
+  const resendOtpBtn = $('#resendOtpBtn');
+  const otpHint = $('#otpHint'), phoneInput = $('#phoneInput'), otpInput = $('#otpInput');
+
+  phoneBtn.addEventListener('click', () => {
+    phonePanel.classList.toggle('active');
+    phoneStep1.style.display = 'block';
+    phoneStep2.style.display = 'none';
+    otpHint.style.display = 'none';
+  });
+
+  function startResendCountdown() {
+    if (!resendOtpBtn) return;
+    clearInterval(resendTimer);
+    let seconds = 60;
+    resendOtpBtn.disabled = true;
+    resendOtpBtn.textContent = `Resend OTP (${seconds}s)`;
+    resendTimer = setInterval(() => {
+      seconds--;
+      if (seconds <= 0) {
+        clearInterval(resendTimer);
+        resendOtpBtn.disabled = false;
+        resendOtpBtn.textContent = 'Resend OTP';
+      } else {
+        resendOtpBtn.textContent = `Resend OTP (${seconds}s)`;
+      }
+    }, 1000);
+  }
+
+  sendOtpBtn.addEventListener('click', async () => {
+    const phone = phoneInput.value.trim();
+    if (!phone) { showToast('Enter phone number', 'error'); return; }
+    sendOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Sending...';
+    sendOtpBtn.disabled = true;
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=phone_request', { phone });
+      if (data.success) {
+        showToast('OTP generated — open WhatsApp', 'success');
+        if (data.wa_link) {
+          otpHint.style.display = 'block';
+          otpHint.innerHTML = 'Bonyeza link hii kufungua WhatsApp na kutuma OTP:<br><a href="' + data.wa_link + '" target="_blank" rel="noopener">Fungua WhatsApp</a>';
+          window.open(data.wa_link, '_blank');
+        }
+        phoneStep1.style.display = 'none';
+        phoneStep2.style.display = 'block';
+        otpInput.focus();
+        startResendCountdown();
+      } else showToast(data.message || 'Failed', 'error');
+    } catch (err) { showToast('Network error', 'error'); }
+    sendOtpBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send OTP';
+    sendOtpBtn.disabled = false;
+  });
+
+  resendOtpBtn.addEventListener('click', async () => {
+    const phone = phoneInput.value.trim();
+    if (!phone) { showToast('Enter phone number', 'error'); return; }
+    resendOtpBtn.disabled = true;
+    resendOtpBtn.textContent = 'Sending...';
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=phone_resend', { phone });
+      if (data.success) {
+        showToast('New OTP generated — open WhatsApp', 'success');
+        if (data.wa_link) {
+          otpHint.style.display = 'block';
+          otpHint.innerHTML = 'Bonyeza link hii kufungua WhatsApp na kutuma OTP:<br><a href="' + data.wa_link + '" target="_blank" rel="noopener">Fungua WhatsApp</a>';
+          window.open(data.wa_link, '_blank');
+        }
+        otpInput.value = '';
+        otpInput.focus();
+        startResendCountdown();
+      } else {
+        showToast(data.message || 'Resend failed', 'error');
+        startResendCountdown();
+      }
+    } catch (err) {
+      showToast('Network error', 'error');
+      startResendCountdown();
+    }
+  });
+
+  verifyOtpBtn.addEventListener('click', async () => {
+    const phone = phoneInput.value.trim();
+    const code = otpInput.value.trim();
+    if (code.length !== 6) { showToast('Enter 6-digit OTP', 'error'); return; }
+    verifyOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Verifying...';
+    verifyOtpBtn.disabled = true;
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=phone_verify', { phone, code });
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+        showToast(`Welcome, ${data.user.full_name}!`, 'success');
+        clearInterval(resendTimer);
+        setTimeout(() => {
+          verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
+          verifyOtpBtn.disabled = false;
+          showView('browse'); loadBrowse();
+        }, 900);
+      } else {
+        showToast(data.message || 'Invalid OTP', 'error');
+        verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
+        verifyOtpBtn.disabled = false;
+      }
+    } catch (err) {
+      showToast('Network error', 'error');
+      verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
+      verifyOtpBtn.disabled = false;
+    }
+  });
+
+  function updateUserChip() {
+    const chip = $('#userChip');
+    if (currentUser) {
+      chip.style.display = 'inline-flex';
+      $('#userName').textContent = currentUser.full_name;
+      $('#userRole').textContent = currentUser.role.replace('_', ' ');
+    } else {
+      chip.style.display = 'none';
+    }
+  }
+
+  $('#logoutBtn').addEventListener('click', async () => {
+    try { await apiPostJson(AUTH_API + '?action=logout', {}); } catch (e) {}
+    currentUser = null;
+    updateUserChip();
+    showToast('Logged out');
+    showView('home');
+  });
+
+  function initGoogle() {
+    if (!window.google || !GOOGLE_CLIENT_ID) return;
+    if (GOOGLE_CLIENT_ID.indexOf('WEKA_') === 0) return;
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleGoogleCredential,
+      auto_select: true,
+      cancel_on_tap_outside: false
+    });
+    const btn = document.getElementById('googleBtn');
+    if (btn) {
+      btn.innerHTML = '';
+      google.accounts.id.renderButton(btn, {
+        theme: 'outline',
+        size: 'large',
+        width: 220,
+        text: 'continue_with'
+      });
+    }
+  }
+
+  async function handleGoogleCredential(response) {
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=google_login', { id_token: response.credential });
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+        showToast(`Welcome, ${data.user.full_name}!`, 'success');
+        showView('browse');
+        loadBrowse();
+      } else {
+        showToast(data.message || 'Google login failed', 'error');
+      }
+    } catch (err) {
+      showToast('Network error', 'error');
+    }
+  }
+
+  async function loadBrowse() {
+    const q = $('#filterQ').value.trim();
+    const category = $('#filterCategory').value;
+    const course = $('#filterCourse').value.trim();
+    const year = $('#filterYear').value.trim();
+
+    const params = new URLSearchParams({ action: 'list' });
+    if (q) params.set('q', q);
+    if (category) params.set('category', category);
+    if (course) params.set('course', course);
+    if (year) params.set('year', year);
+
+    const grid = $('#browseGrid');
+    grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+
+    try {
+      const data = await apiGet(MAT_API + '?' + params.toString());
+      if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      if (!data.materials.length) { grid.innerHTML = '<p style="color:#64748b;">No materials match your filters.</p>'; return; }
+      grid.innerHTML = data.materials.map(matCardHtml).join('');
+    } catch (err) {
+      grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
+    }
+  }
+
+  function matCardHtml(m) {
+    const catLabels = { past_paper: 'Past paper', slide: 'Slide', ue_solved: 'UE solved' };
+    const statusLabels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+    return `
+      <div class="material-card">
+        <div class="material-top">
+          <span class="badge ${m.category}">${catLabels[m.category] || m.category}</span>
+          <span class="badge status-${m.status}">${statusLabels[m.status] || m.status}</span>
+        </div>
+        <h4>${escapeHtml(m.title)}</h4>
+        <div class="material-meta">
+          ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
+          ${m.year ? `<span><i class="fas fa-calendar"></i> ${m.year}</span>` : ''}
+          ${m.uploader_name ? `<span><i class="fas fa-user"></i> ${escapeHtml(m.uploader_name)}</span>` : ''}
+        </div>
+        ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
+        <div class="material-actions">
+          <a class="btn-sm primary" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download</a>
+        </div>
+      </div>
+    `;
+  }
+
+  $('#filterBtn').addEventListener('click', loadBrowse);
+  $('#filterQ').addEventListener('keypress', e => { if (e.key === 'Enter') loadBrowse(); });
+
+  $('#uploadForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append('title', $('#upTitle').value.trim());
+    formData.append('description', $('#upDesc').value.trim());
+    formData.append('category', $('#upCategory').value);
+    formData.append('course_code', $('#upCourse').value.trim());
+    formData.append('year', $('#upYear').value.trim());
+    const fileInput = $('#upFile');
+    if (fileInput.files[0]) formData.append('file', fileInput.files[0]);
+
+    if (!formData.get('title')) { showToast('Title required', 'error'); return; }
+    if (!fileInput.files[0]) { showToast('File required', 'error'); return; }
+
+    const btn = $('#uploadBtn');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading...';
+    btn.disabled = true;
+
+    try {
+      const data = await apiPostForm(MAT_API + '?action=upload', formData);
+      if (data.success) {
+        showToast('Uploaded — pending approval', 'success');
+        $('#uploadForm').reset();
+        btn.innerHTML = original; btn.disabled = false;
+        loadMyUploads();
+      } else {
+        showToast(data.message || 'Upload failed', 'error');
+        btn.innerHTML = original; btn.disabled = false;
+      }
+    } catch (err) {
+      showToast('Network error', 'error');
+      btn.innerHTML = original; btn.disabled = false;
+    }
+  });
+
+  async function loadMyUploads() {
+    const grid = $('#myUploadsGrid');
+    if (!currentUser) return;
+    grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+    try {
+      const data = await apiGet(MAT_API + '?action=list');
+      if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      const mine = data.materials.filter(m => m.uploaded_by === currentUser.id);
+      if (!mine.length) { grid.innerHTML = '<p style="color:#64748b;">You have not uploaded any materials yet.</p>'; return; }
+      grid.innerHTML = mine.map(m => myUploadCardHtml(m)).join('');
+      $all('[data-edit-id]', grid).forEach(btn => btn.addEventListener('click', () => editMaterial(btn.dataset.editId)));
+      $all('[data-delete-id]', grid).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.deleteId)));
+    } catch (err) {
+      grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
+    }
+  }
+
+  function myUploadCardHtml(m) {
+    const catLabels = { past_paper: 'Past paper', slide: 'Slide', ue_solved: 'UE solved' };
+    const statusLabels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+    return `
+      <div class="material-card">
+        <div class="material-top">
+          <span class="badge ${m.category}">${catLabels[m.category] || m.category}</span>
+          <span class="badge status-${m.status}">${statusLabels[m.status] || m.status}</span>
+        </div>
+        <h4>${escapeHtml(m.title)}</h4>
+        <div class="material-meta">
+          ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
+          ${m.year ? `<span><i class="fas fa-calendar"></i> ${m.year}</span>` : ''}
+        </div>
+        ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
+        <div class="material-actions">
+          <a class="btn-sm" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-eye"></i> View</a>
+          <button class="btn-sm" data-edit-id="${m.id}"><i class="fas fa-pen"></i> Edit</button>
+          <button class="btn-sm danger" data-delete-id="${m.id}"><i class="fas fa-trash"></i> Delete</button>
+        </div>
+      </div>
+    `;
+  }
+
+  async function editMaterial(id) {
+    const grid = $('#myUploadsGrid');
+    const card = grid.querySelector(`[data-edit-id="${id}"]`)?.closest('.material-card');
+    if (!card) return;
+
+    const title = prompt('New title:', card.querySelector('h4').textContent);
+    if (title === null) return;
+    const desc = prompt('New description:', card.querySelector('.material-desc')?.textContent || '');
+    const cat = prompt('Category (past_paper / slide / ue_solved):', 'past_paper');
+    if (cat === null) return;
+    const course = prompt('Course code:', '');
+    const year = prompt('Year:', '');
+
+    const data = await apiPostJson(MAT_API + '?action=update', {
+      id: Number(id),
+      title: title.trim(),
+      description: (desc || '').trim(),
+      category: cat.trim(),
+      course_code: (course || '').trim(),
+      year: (year || '').trim()
+    });
+    if (data.success) { showToast('Updated — pending approval again', 'success'); loadMyUploads(); }
+    else showToast(data.message || 'Update failed', 'error');
+  }
+
+  async function deleteMaterial(id) {
+    if (!confirm('Delete this material permanently?')) return;
+    const data = await apiPostJson(MAT_API + '?action=delete', { id: Number(id) });
+    if (data.success) { showToast('Deleted', 'success'); loadMyUploads(); }
+    else showToast(data.message || 'Delete failed', 'error');
+  }
+
+  async function loadAdminPanel() {
+    await loadAdminStats();
+    await loadPendingMaterials();
+    await loadUsers();
+  }
+
+  async function loadAdminStats() {
+    const box = $('#adminStats');
+    box.innerHTML = '<p style="color:#64748b;">Loading stats...</p>';
+    try {
+      const data = await apiGet(ADM_API + '?action=stats');
+      if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      const s = data.stats;
+      box.innerHTML = `
+        <div class="stat-mini"><h4>${s.users}</h4><p>Users</p></div>
+        <div class="stat-mini"><h4>${s.admins}</h4><p>Admins</p></div>
+        <div class="stat-mini"><h4>${s.explorers}</h4><p>Explorers</p></div>
+        <div class="stat-mini"><h4>${s.materials}</h4><p>Materials</p></div>
+        <div class="stat-mini"><h4>${s.pending}</h4><p>Pending</p></div>
+        <div class="stat-mini"><h4>${s.approved}</h4><p>Approved</p></div>
+        <div class="stat-mini"><h4>${s.rejected}</h4><p>Rejected</p></div>
+      `;
+    } catch (err) { box.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
+  }
+
+  async function loadPendingMaterials() {
+    const grid = $('#pendingGrid');
+    grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+    try {
+      const data = await apiGet(MAT_API + '?action=list&status=pending');
+      if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      if (!data.materials.length) { grid.innerHTML = '<p style="color:#64748b;">No pending materials</p>'; return; }
+      grid.innerHTML = data.materials.map(m => `
+        <div class="material-card">
+          <div class="material-top">
+            <span class="badge ${m.category}">${m.category.replace('_',' ')}</span>
+            <span class="badge status-pending">Pending</span>
+          </div>
+          <h4>${escapeHtml(m.title)}</h4>
+          <div class="material-meta">
+            ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
+            ${m.year ? `<span><i class="fas fa-calendar"></i> ${m.year}</span>` : ''}
+            ${m.uploader_name ? `<span><i class="fas fa-user"></i> ${escapeHtml(m.uploader_name)}</span>` : ''}
+          </div>
+          ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
+          <div class="material-actions">
+            <a class="btn-sm" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-eye"></i> View</a>
+            <button class="btn-sm success" data-approve-id="${m.id}"><i class="fas fa-check"></i> Approve</button>
+            <button class="btn-sm danger" data-reject-id="${m.id}"><i class="fas fa-xmark"></i> Reject</button>
+          </div>
+        </div>
+      `).join('');
+      $all('[data-approve-id]', grid).forEach(btn => btn.addEventListener('click', () => reviewMaterial(btn.dataset.approveId, 'approved')));
+      $all('[data-reject-id]', grid).forEach(btn => btn.addEventListener('click', () => reviewMaterial(btn.dataset.rejectId, 'rejected')));
+    } catch (err) { grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
+  }
+
+  async function reviewMaterial(id, decision) {
+    const data = await apiPostJson(ADM_API + '?action=review_material', { id: Number(id), decision });
+    if (data.success) { showToast('Material ' + decision, 'success'); loadPendingMaterials(); loadAdminStats(); }
+    else showToast(data.message || 'Action failed', 'error');
+  }
+
+  async function loadUsers() {
+    const body = $('#usersTableBody');
+    body.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Loading...</td></tr>';
+    try {
+      const data = await apiGet(ADM_API + '?action=users');
+      if (!data.success) { body.innerHTML = `<tr><td colspan="7" style="color:#b91c1c;">${escapeHtml(data.message)}</td></tr>`; return; }
+      body.innerHTML = data.users.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${escapeHtml(u.full_name)}</td>
+          <td>${escapeHtml(u.email)}</td>
+          <td>${u.phone ? escapeHtml(u.phone) : '—'}</td>
+          <td><span class="badge ${u.role === 'super_admin' ? 'ue_solved' : u.role === 'admin' ? 'slide' : 'past_paper'}">${u.role.replace('_',' ')}</span></td>
+          <td>${u.is_active ? 'Yes' : 'No'}</td>
+          <td>
+            ${u.role !== 'super_admin' ? `<button class="btn-sm" data-toggle-user="${u.id}">${u.is_active ? 'Disable' : 'Enable'}</button>` : '—'}
+            ${u.role === 'explorer' ? `<button class="btn-sm" data-promote-user="${u.id}">Make admin</button>` : ''}
+            ${u.role === 'admin' ? `<button class="btn-sm" data-demote-user="${u.id}">Make explorer</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+      $all('[data-toggle-user]', body).forEach(btn => btn.addEventListener('click', () => toggleUser(Number(btn.dataset.toggleUser))));
+      $all('[data-promote-user]', body).forEach(btn => btn.addEventListener('click', () => setRole(Number(btn.dataset.promoteUser), 'admin')));
+      $all('[data-demote-user]', body).forEach(btn => btn.addEventListener('click', () => setRole(Number(btn.dataset.demoteUser), 'explorer')));
+    } catch (err) { body.innerHTML = '<tr><td colspan="7" style="color:#b91c1c;">Network error</td></tr>'; }
+  }
+
+  async function toggleUser(id) {
+    const data = await apiPostJson(ADM_API + '?action=toggle_user', { id });
+    if (data.success) { showToast('User status updated', 'success'); loadUsers(); loadAdminStats(); }
+    else showToast(data.message || 'Failed', 'error');
+  }
+
+  async function setRole(id, role) {
+    const data = await apiPostJson(ADM_API + '?action=set_role', { id, role });
+    if (data.success) { showToast('Role set to ' + role, 'success'); loadUsers(); loadAdminStats(); }
+    else showToast(data.message || 'Failed', 'error');
+  }
+
+  $('#createAdminForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const full_name = $('#caName').value.trim();
+    const email = $('#caEmail').value.trim();
+    const phone = $('#caPhone').value.trim();
+    const password = $('#caPassword').value;
+    if (full_name.length < 3) { showToast('Name 3+ chars', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Valid email required', 'error'); return; }
+    if (password.length < 8) { showToast('Password 8+ chars', 'error'); return; }
+
+    const btn = $('#createAdminBtn');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating...';
+    btn.disabled = true;
+
+    const data = await apiPostJson(ADM_API + '?action=create_admin', { full_name, email, phone, password });
+    if (data.success) {
+      showToast('Admin created', 'success');
+      $('#createAdminForm').reset();
+      loadUsers(); loadAdminStats();
+    } else showToast(data.message || 'Failed', 'error');
+    btn.innerHTML = original; btn.disabled = false;
+  });
+
+  $all('.dash-tab[data-admin-tab]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const which = tab.dataset.adminTab;
+      $all('.dash-tab[data-admin-tab]').forEach(t => t.classList.toggle('active', t.dataset.adminTab === which));
+      $('#admin-tab-pending').style.display = which === 'pending' ? 'block' : 'none';
+      $('#admin-tab-users').style.display   = which === 'users'   ? 'block' : 'none';
+      $('#admin-tab-create').style.display  = which === 'create'  ? 'block' : 'none';
+    });
+  });
+
+  (async function init() {
+    try {
+      const data = await apiGet(AUTH_API + '?action=me');
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+      }
+    } catch (err) {}
+    setTimeout(initGoogle, 600);
+  })();
+
+})();
