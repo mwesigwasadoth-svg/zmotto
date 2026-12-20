@@ -9,7 +9,7 @@ if ($DATABASE_URL) {
     $DB_PORT = $url['port'] ?? '5432';
     $DB_USER = $url['user'] ?? 'postgres';
     $DB_PASS = $url['pass'] ?? '';
-    $DB_NAME = ltrim($url['path'] ?? '/zmotto', '/');
+    $DB_NAME = ltrim($url['path'] ?? '/railway', '/');
 } else {
     $DB_HOST = getenv('DB_HOST') ?: '127.0.0.1';
     $DB_PORT = getenv('DB_PORT') ?: '5432';
@@ -28,6 +28,6 @@ try {
 } catch (PDOException $e) {
     http_response_code(500);
     header('Content-Type: application/json');
-    echo json_encode(['success' => false, 'message' => 'Database connection failed']);
+    echo json_encode(['success' => false, 'message' => 'Database connection failed: ' . $e->getMessage()]);
     exit;
 }
