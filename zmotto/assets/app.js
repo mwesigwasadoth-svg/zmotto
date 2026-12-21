@@ -89,10 +89,19 @@
 
     if (target === 'home') { showView('home'); return; }
     if (target === 'gallery') { showView('home'); setTimeout(() => { const g = $('#gallery'); if (g) g.scrollIntoView({ behavior: 'smooth' }); }, 150); return; }
-    if (target === 'auth')  { showView('auth'); return; }
+    if (target === 'auth')  {
+      if (currentUser) { showToast('You are already signed in', 'success'); showView('browse'); loadBrowse(); return; }
+      showView('auth'); return;
+    }
     if (target === 'browse') {
       if (!currentUser) { showToast('Please sign in first', 'error'); showView('auth'); return; }
       showView('browse'); loadBrowse(); return;
+    }
+    if (target === 'dashboard') {
+      if (!currentUser || !['admin','super_admin'].includes(currentUser.role)) {
+        showToast('Admin or super admin only', 'error'); return;
+      }
+      showView('dashboard'); loadDashboard(); return;
     }
     if (target === 'upload') {
       if (!currentUser || !['admin','super_admin'].includes(currentUser.role)) {
@@ -159,7 +168,9 @@
         showToast(`Welcome, ${data.user.full_name}!`, 'success');
         setTimeout(() => {
           btn.innerHTML = original; btn.disabled = false;
-          showView('browse'); loadBrowse();
+          if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
+          else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
+          else { showView('browse'); loadBrowse(); }
         }, 900);
       } else {
         showToast(data.message || 'Login failed', 'error');
@@ -232,6 +243,18 @@
   const sendOtpBtn = $('#sendOtpBtn'), verifyOtpBtn = $('#verifyOtpBtn');
   const resendOtpBtn = $('#resendOtpBtn');
   const otpHint = $('#otpHint'), phoneInput = $('#phoneInput'), otpInput = $('#otpInput');
+
+  if (otpInput) {
+    otpInput.addEventListener('input', function () {
+      this.value = this.value.replace(/\D+/g, '').slice(0, 6);
+    });
+    otpInput.addEventListener('paste', function (e) {
+      e.preventDefault();
+      const pasted = (e.clipboardData || window.clipboardData).getData('text');
+      const digits = pasted.replace(/\D+/g, '').slice(0, 6);
+      this.value = digits;
+    });
+  }
 
   phoneBtn.addEventListener('click', () => {
     phonePanel.classList.toggle('active');
@@ -325,7 +348,9 @@
         setTimeout(() => {
           verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
           verifyOtpBtn.disabled = false;
-          showView('browse'); loadBrowse();
+          if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
+          else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
+          else { showView('browse'); loadBrowse(); }
         }, 900);
       } else {
         showToast(data.message || 'Invalid OTP', 'error');
@@ -348,6 +373,61 @@
     } else {
       chip.style.display = 'none';
     }
+    applyRoleUI();
+  }
+
+  function applyRoleUI() {
+    const navDashboard = document.getElementById('navDashboard');
+    const navUpload    = document.getElementById('navUpload');
+    const navAdmin     = document.getElementById('navAdmin');
+    const navAuth      = document.getElementById('navAuth');
+    const heroJoin     = document.getElementById('heroJoin');
+    const authTabs     = document.getElementById('authTabs');
+
+    if (!currentUser) {
+      if (navDashboard) navDashboard.style.display = 'none';
+      if (navUpload)    navUpload.style.display    = 'none';
+      if (navAdmin)     navAdmin.style.display     = 'none';
+      if (navAuth)      navAuth.style.display      = 'flex';
+      if (heroJoin)     heroJoin.style.display     = 'inline-flex';
+      if (authTabs)     authTabs.style.display     = 'flex';
+      return;
+    }
+
+    const role = currentUser.role;
+    if (navAuth)  navAuth.style.display  = 'none';
+    if (heroJoin) heroJoin.style.display = 'none';
+    if (authTabs) authTabs.style.display = 'none';
+
+    if (role === 'super_admin') {
+      if (navDashboard) navDashboard.style.display = 'flex';
+      if (navUpload)    navUpload.style.display    = 'flex';
+      if (navAdmin)     navAdmin.style.display     = 'flex';
+      refreshPendingBadge();
+    } else if (role === 'admin') {
+      if (navDashboard) navDashboard.style.display = 'flex';
+      if (navUpload)    navUpload.style.display    = 'flex';
+      if (navAdmin)     navAdmin.style.display     = 'none';
+    } else {
+      if (navDashboard) navDashboard.style.display = 'none';
+      if (navUpload)    navUpload.style.display    = 'none';
+      if (navAdmin)     navAdmin.style.display     = 'none';
+    }
+  }
+
+  async function refreshPendingBadge() {
+    if (!currentUser || currentUser.role !== 'super_admin') return;
+    try {
+      const data = await apiGet(MAT_API + '?action=list&status=pending');
+      if (data.success) {
+        const count = data.materials.length;
+        const badge = document.getElementById('pendingBadge');
+        if (badge) {
+          badge.textContent = count;
+          badge.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+      }
+    } catch (e) {}
   }
 
   $('#logoutBtn').addEventListener('click', async () => {
@@ -386,8 +466,9 @@
         currentUser = data.user;
         updateUserChip();
         showToast(`Welcome, ${data.user.full_name}!`, 'success');
-        showView('browse');
-        loadBrowse();
+        if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
+        else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
+        else { showView('browse'); loadBrowse(); }
       } else {
         showToast(data.message || 'Google login failed', 'error');
       }
@@ -396,6 +477,45 @@
     }
   }
 
+  // ================= DASHBOARD (Admin & Super Admin) =================
+  async function loadDashboard() {
+    if (!currentUser) return;
+    const statsBox = $('#dashStats');
+    const recentBox = $('#dashRecent');
+    statsBox.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+    recentBox.innerHTML = '';
+
+    try {
+      const data = await apiGet(MAT_API + '?action=list');
+      if (!data.success) {
+        statsBox.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`;
+        return;
+      }
+
+      const mine = data.materials.filter(m => m.uploaded_by === currentUser.id);
+      const total = mine.length;
+      const pending = mine.filter(m => m.status === 'pending').length;
+      const approved = mine.filter(m => m.status === 'approved').length;
+      const rejected = mine.filter(m => m.status === 'rejected').length;
+
+      statsBox.innerHTML = `
+        <div class="stat-mini"><h4>${total}</h4><p>My uploads</p></div>
+        <div class="stat-mini"><h4>${pending}</h4><p>Pending</p></div>
+        <div class="stat-mini"><h4>${approved}</h4><p>Approved</p></div>
+        <div class="stat-mini"><h4>${rejected}</h4><p>Rejected</p></div>
+      `;
+
+      if (!mine.length) {
+        recentBox.innerHTML = '<p style="color:#64748b;">Bado huja-upload material yoyote.</p>';
+      } else {
+        recentBox.innerHTML = mine.slice(0, 6).map(m => myUploadCardHtml(m)).join('');
+      }
+    } catch (err) {
+      statsBox.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
+    }
+  }
+
+  // ================= BROWSE =================
   async function loadBrowse() {
     const q = $('#filterQ').value.trim();
     const category = $('#filterCategory').value;
@@ -447,6 +567,7 @@
   $('#filterBtn').addEventListener('click', loadBrowse);
   $('#filterQ').addEventListener('keypress', e => { if (e.key === 'Enter') loadBrowse(); });
 
+  // ================= UPLOAD =================
   $('#uploadForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const formData = new FormData();
@@ -473,6 +594,7 @@
         $('#uploadForm').reset();
         btn.innerHTML = original; btn.disabled = false;
         loadMyUploads();
+        if (currentUser.role === 'super_admin') refreshPendingBadge();
       } else {
         showToast(data.message || 'Upload failed', 'error');
         btn.innerHTML = original; btn.disabled = false;
@@ -556,10 +678,12 @@
     else showToast(data.message || 'Delete failed', 'error');
   }
 
+  // ================= SUPER ADMIN PANEL =================
   async function loadAdminPanel() {
     await loadAdminStats();
     await loadPendingMaterials();
     await loadUsers();
+    refreshPendingBadge();
   }
 
   async function loadAdminStats() {
@@ -615,7 +739,7 @@
 
   async function reviewMaterial(id, decision) {
     const data = await apiPostJson(ADM_API + '?action=review_material', { id: Number(id), decision });
-    if (data.success) { showToast('Material ' + decision, 'success'); loadPendingMaterials(); loadAdminStats(); }
+    if (data.success) { showToast('Material ' + decision, 'success'); loadPendingMaterials(); loadAdminStats(); refreshPendingBadge(); }
     else showToast(data.message || 'Action failed', 'error');
   }
 
@@ -697,6 +821,11 @@
       const data = await apiGet(AUTH_API + '?action=me');
       if (data.success) {
         currentUser = data.user;
+        updateUserChip();
+        if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
+        else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
+        else { showView('browse'); loadBrowse(); }
+      } else {
         updateUserChip();
       }
     } catch (err) {}
