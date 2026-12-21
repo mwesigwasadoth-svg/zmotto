@@ -32,9 +32,10 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .nav-menu.active{display:block;animation:slideDown .3s ease}
 @keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
 .nav-menu ul{list-style:none;display:flex;flex-direction:column;gap:.2rem}
-.nav-menu li a{display:flex;align-items:center;gap:.85rem;padding:.85rem 1.6rem;font-size:1.05rem;font-weight:600;color:#1e293b;text-decoration:none;transition:all .25s ease;border-radius:40px;margin:0 .8rem}
+.nav-menu li a{display:flex;align-items:center;gap:.85rem;padding:.85rem 1.6rem;font-size:1.05rem;font-weight:600;color:#1e293b;text-decoration:none;transition:all .25s ease;border-radius:40px;margin:0 .8rem;position:relative}
 .nav-menu li a i{width:1.4rem;color:#f97316;font-size:1.15rem}
 .nav-menu li a:hover{background:linear-gradient(90deg,#fff7ed,#ffedd5);color:#ea580c;transform:translateX(6px)}
+.nav-badge{background:#dc2626;color:#fff;font-size:.68rem;font-weight:800;padding:.12rem .5rem;border-radius:20px;margin-left:auto}
 .view{display:none}
 .view.active{display:block;animation:fadeView .4s ease both}
 @keyframes fadeView{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -124,7 +125,7 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .otp-hint a:hover{text-decoration:underline}
 .otp-input{letter-spacing:8px;font-size:1.1rem !important;text-align:center;padding-left:1rem !important}
 .resend-row{display:flex;align-items:center;justify-content:center;margin-top:.6rem;font-size:.82rem;color:#64748b;gap:.4rem}
-.resend-btn{background:none;border:none;color:#ea580c;font-weight:700;cursor:pointer;font-size:.82rem;text-decoration:none;padding:.2rem .3rem;transition:opacity .2s}
+.resend-btn{background:none;border:none;color:#ea580c;font-weight:700;cursor:pointer;font-size:.82rem;text-decoration:none;padding:.2rem .3rem}
 .resend-btn:hover{text-decoration:underline}
 .resend-btn:disabled{color:#94a3b8;cursor:not-allowed;text-decoration:none}
 .dash-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem}
@@ -180,13 +181,6 @@ td{color:#1e293b}
 .whatsapp-float:hover::after{opacity:1}
 @media (max-width:780px){.hero-content{padding:2.2rem 1.6rem}.hero-content h1{font-size:2rem}.hero{min-height:380px}}
 @media (max-width:640px){.wrapper{padding:1rem 1.1rem 0}.logo-text{font-size:1.55rem}.logo-icon{font-size:1.9rem}.hero{min-height:330px;border-radius:28px}.hero-content h1{font-size:1.75rem}.login-card{padding:1.9rem 1.35rem 1.6rem;border-radius:30px}.whatsapp-float{width:56px;height:56px;font-size:1.8rem;bottom:1.4rem;right:1.4rem}.whatsapp-float::after{display:none}}
-@keyframes onAutoFillStart { from { opacity: 0.99; } to { opacity: 1; } }
-.otp-input:-webkit-autofill {
-  animation-name: onAutoFillStart;
-  animation-duration: 0.01s;
-  -webkit-text-fill-color: #0f172a !important;
-  -webkit-box-shadow: 0 0 0 1000px rgba(255, 247, 237, 0.9) inset !important;
-}
 </style>
 </head>
 <body>
@@ -215,12 +209,13 @@ td{color:#1e293b}
 
 <nav class="nav-menu" id="navMenu">
 <ul>
-<li><a href="#" data-nav="home"><i class="fas fa-house"></i> Home</a></li>
-<li><a href="#" data-nav="gallery"><i class="fas fa-images"></i> UDOM Gallery</a></li>
-<li><a href="#" data-nav="browse"><i class="fas fa-compass"></i> Explore Materials</a></li>
-<li><a href="#" data-nav="upload"><i class="fas fa-cloud-arrow-up"></i> Upload Material</a></li>
-<li><a href="#" data-nav="admin"><i class="fas fa-shield-halved"></i> Admin Panel</a></li>
-<li><a href="#" data-nav="auth"><i class="fas fa-fire"></i> Sign In / Register</a></li>
+<li><a href="#" data-nav="home" id="navHome"><i class="fas fa-house"></i> Home</a></li>
+<li><a href="#" data-nav="gallery" id="navGallery"><i class="fas fa-images"></i> UDOM Gallery</a></li>
+<li><a href="#" data-nav="browse" id="navBrowse"><i class="fas fa-compass"></i> Explore Materials</a></li>
+<li><a href="#" data-nav="dashboard" id="navDashboard"><i class="fas fa-chart-line"></i> Dashboard</a></li>
+<li><a href="#" data-nav="upload" id="navUpload"><i class="fas fa-cloud-arrow-up"></i> Upload Material</a></li>
+<li><a href="#" data-nav="admin" id="navAdmin"><i class="fas fa-shield-halved"></i> Admin Panel <span class="nav-badge" id="pendingBadge" style="display:none;">0</span></a></li>
+<li><a href="#" data-nav="auth" id="navAuth"><i class="fas fa-fire"></i> Sign In / Register</a></li>
 </ul>
 </nav>
 
@@ -234,7 +229,7 @@ td{color:#1e293b}
 <p>Past papers, lecture slides, and solved UE exams — all in one place. Built for students, by students.</p>
 <div class="hero-actions">
 <button class="hero-btn primary" id="heroJoin" type="button"><i class="fas fa-user-plus"></i> Join Zmotto</button>
-<a href="#" class="hero-btn ghost" data-nav="browse"><i class="fas fa-compass"></i> Explore Resources</a>
+<a href="#" class="hero-btn ghost" id="heroExplore" data-nav="browse"><i class="fas fa-compass"></i> Explore Resources</a>
 </div>
 </div>
 </div>
@@ -274,7 +269,7 @@ td{color:#1e293b}
 
 <section class="view" id="view-auth">
 <div class="login-card">
-<div class="auth-tabs">
+<div class="auth-tabs" id="authTabs">
 <button type="button" class="auth-tab active" data-tab="login">Sign In</button>
 <button type="button" class="auth-tab" data-tab="register">Create Account</button>
 </div>
@@ -316,7 +311,7 @@ td{color:#1e293b}
 </div>
 <div class="field" id="phoneStep2" style="display:none;">
 <label for="otpInput">Enter 6-digit OTP</label>
-<div class="input-wrap"><i class="fas fa-key"></i><input type="text" id="otpInput" maxlength="6" class="otp-input" placeholder="------"></div>
+<div class="input-wrap"><i class="fas fa-key"></i><input type="text" id="otpInput" name="otp" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" class="otp-input" placeholder="------" required></div>
 <button type="button" class="login-btn" id="verifyOtpBtn" style="margin-top:.8rem;"><i class="fas fa-check-circle"></i> Verify & Continue</button>
 <div class="resend-row">
 <span>Hukupata OTP?</span>
@@ -349,6 +344,17 @@ td{color:#1e293b}
 </form>
 <p class="signup-note">Already have an account? <a id="gotoLogin">Sign in</a></p>
 </div>
+</div>
+</section>
+
+<section class="view" id="view-dashboard">
+<div class="dash-header">
+<div><h2>📊 My Dashboard</h2><p>Takwimu za materials zako na hali ya approval</p></div>
+</div>
+<div class="stats-grid" id="dashStats"></div>
+<div class="card">
+<h3>📌 Recent uploads</h3>
+<div class="material-grid" id="dashRecent"></div>
 </div>
 </section>
 
@@ -445,6 +451,5 @@ td{color:#1e293b}
 <div class="toast" id="toast"></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="assets/app.js"></script>
-
 </body>
 </html>
