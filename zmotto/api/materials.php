@@ -24,8 +24,13 @@ function requireRole(array $allowed): array {
     return $u;
 }
 
-$UPLOAD_DIR = __DIR__ . '/../uploads/';
-if (!is_dir($UPLOAD_DIR)) mkdir($UPLOAD_DIR, 0755, true);
+$UPLOAD_DIR = getenv('UPLOAD_DIR') ?: (__DIR__ . '/../uploads/');
+if (!is_dir($UPLOAD_DIR)) {
+    @mkdir($UPLOAD_DIR, 0777, true);
+}
+if (!is_writable($UPLOAD_DIR)) {
+    @chmod($UPLOAD_DIR, 0777);
+}
 
 if ($action === 'list') {
     $user = requireAuth();
@@ -85,7 +90,10 @@ if ($action === 'upload') {
 
     if ($title === '') jsonResponse(false, 'Title is required');
     if (!in_array($category, ['past_paper','slide','ue_solved'], true)) jsonResponse(false, 'Invalid category');
-    if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) jsonResponse(false, 'File is required');
+    if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+        $err = $_FILES['file']['error'] ?? 'no file';
+        jsonResponse(false, 'File is required (error code: ' . $err . ')');
+    }
 
     $allowedMimes = [
         'application/pdf',
@@ -104,7 +112,9 @@ if ($action === 'upload') {
     $safeName = bin2hex(random_bytes(12)) . '.' . $ext;
     $dest = $UPLOAD_DIR . $safeName;
 
-    if (!move_uploaded_file($file['tmp_name'], $dest)) jsonResponse(false, 'Upload failed');
+    if (!move_uploaded_file($file['tmp_name'], $dest)) {
+        jsonResponse(false, 'Upload failed — check uploads/ permissions');
+    }
 
     $stmt = $pdo->prepare('
         INSERT INTO materials (title, description, category, course_code, year, file_path, file_name, file_size, mime_type, uploaded_by, status)
