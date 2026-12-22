@@ -25,6 +25,8 @@ function ghUpload(string $localPath, string $filename, string $contentType): arr
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'PUT');
     curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 30);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 180);
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Authorization: token ' . $token,
         'Accept: application/vnd.github.v3+json',
@@ -58,6 +60,7 @@ function ghDelete(string $filename): array {
 
     $ch = curl_init($url . "?ref={$branch}");
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 60);
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Authorization: token ' . $token,
         'Accept: application/vnd.github.v3+json',
@@ -85,6 +88,7 @@ function ghDelete(string $filename): array {
     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'DELETE');
     curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 60);
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Authorization: token ' . $token,
         'Accept: application/vnd.github.v3+json',
