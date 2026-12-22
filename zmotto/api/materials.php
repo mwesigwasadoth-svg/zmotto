@@ -1,10 +1,14 @@
 <?php
 declare(strict_types=1);
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/gh_upload.php';
 
 $action = $_GET['action'] ?? '';
 
@@ -24,13 +28,9 @@ function requireRole(array $allowed): array {
     return $u;
 }
 
-$UPLOAD_DIR = getenv('UPLOAD_DIR') ?: (__DIR__ . '/../uploads/');
-if (!is_dir($UPLOAD_DIR)) {
-    @mkdir($UPLOAD_DIR, 0777, true);
-}
-if (!is_writable($UPLOAD_DIR)) {
-    @chmod($UPLOAD_DIR, 0777);
-}
+try {
+    $pdo->exec('ALTER TABLE materials ADD COLUMN IF NOT EXISTS downloads INTEGER DEFAULT 0');
+} catch (PDOException $e) {}
 
 if ($action === 'list') {
     $user = requireAuth();
@@ -110,11 +110,9 @@ if ($action === 'upload') {
 
     $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
     $safeName = bin2hex(random_bytes(12)) . '.' . $ext;
-    $dest = $UPLOAD_DIR . $safeName;
 
-    if (!move_uploaded_file($file['tmp_name'], $dest)) {
-        jsonResponse(false, 'Upload failed — check uploads/ permissions');
-    }
+    $gh = ghUpload($file['tmp_name'], $safeName, $mime);
+    if (!$gh['success']) jsonResponse(false, $gh['message']);
 
     $stmt = $pdo->prepare('
         INSERT INTO materials (title, description, category, course_code, year, file_path, file_name, file_size, mime_type, uploaded_by, status)
@@ -127,20 +125,19 @@ if ($action === 'upload') {
         'cat'    => $category,
         'course' => $course,
         'year'   => ($year !== '' && ctype_digit($year)) ? (int)$year : null,
-        'path'   => 'uploads/' . $safeName,
+        'path'   => $gh['url'],
         'fname'  => $file['name'],
         'size'   => $file['size'],
         'mime'   => $mime,
         'uid'    => $user['id'],
     ]);
 
-    jsonResponse(true, 'Uploaded — pending approval', ['material' => $stmt->fetch()]);
+    jsonResponse(true, 'Uploaded to GitHub — pending approval', ['material' => $stmt->fetch()]);
 }
 
 if ($action === 'update') {
     $user = requireRole(['admin', 'super_admin']);
     $body = json_decode(file_get_contents('php://input') ?: '{}', true);
-
     $id = (int)($body['id'] ?? 0);
     if ($id <= 0) jsonResponse(false, 'Invalid material id');
 
@@ -192,11 +189,29 @@ if ($action === 'delete') {
         jsonResponse(false, 'You can only delete materials you uploaded');
     }
 
-    $full = __DIR__ . '/../' . $mat['file_path'];
-    if (is_file($full)) @unlink($full);
+    if (strpos($mat['file_path'], 'raw.githubusercontent.com') !== false) {
+        $filename = basename($mat['file_path']);
+        ghDelete($filename);
+    } else {
+        $full = __DIR__ . '/../' . $mat['file_path'];
+        if (is_file($full)) @unlink($full);
+    }
 
     $pdo->prepare('DELETE FROM materials WHERE id = :id')->execute(['id' => $id]);
     jsonResponse(true, 'Material deleted');
+}
+
+if ($action === 'download') {
+    $user = requireAuth();
+    $id = (int)($_GET['id'] ?? 0);
+    if ($id <= 0) jsonResponse(false, 'Invalid material id');
+
+    try {
+        $pdo->prepare('UPDATE materials SET downloads = COALESCE(downloads, 0) + 1 WHERE id = :id')
+            ->execute(['id' => $id]);
+    } catch (PDOException $e) {}
+
+    jsonResponse(true, 'Download counted');
 }
 
 jsonResponse(false, 'Unknown action');
