@@ -144,13 +144,9 @@ if ($action === 'phone_request') {
     $pdo->prepare('INSERT INTO otp_codes (phone, code, expires_at) VALUES (:phone, :code, :expires)')
         ->execute(['phone' => $phone, 'code' => $code, 'expires' => $expiresAt]);
 
-    $waText = "Zmotto verification code: {$code}. Valid for 5 minutes. Do not share.";
-    $waLink = 'https://wa.me/' . $phone . '?text=' . urlencode($waText);
-
-    jsonResponse(true, 'OTP generated — open WhatsApp to send it', [
+    jsonResponse(true, 'OTP generated', [
         'phone' => $phone,
-        'wa_link' => $waLink,
-        'expires_in' => 300
+        'otp_hint' => $code
     ]);
 }
 
@@ -176,13 +172,9 @@ if ($action === 'phone_resend') {
     $pdo->prepare('INSERT INTO otp_codes (phone, code, expires_at) VALUES (:phone, :code, :expires)')
         ->execute(['phone' => $phone, 'code' => $code, 'expires' => $expiresAt]);
 
-    $waText = "Zmotto verification code: {$code}. Valid for 5 minutes. Do not share.";
-    $waLink = 'https://wa.me/' . $phone . '?text=' . urlencode($waText);
-
-    jsonResponse(true, 'New OTP generated — open WhatsApp', [
+    jsonResponse(true, 'New OTP generated', [
         'phone' => $phone,
-        'wa_link' => $waLink,
-        'expires_in' => 300
+        'otp_hint' => $code
     ]);
 }
 
