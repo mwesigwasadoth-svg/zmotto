@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/db.php';
@@ -26,16 +26,30 @@ function readJsonBody(): array {
     return is_array($data) ? $data : [];
 }
 
+try {
+    $pdo->exec('ALTER TABLE materials ADD COLUMN IF NOT EXISTS downloads INTEGER DEFAULT 0');
+} catch (PDOException $e) {}
+
 if ($action === 'stats') {
     requireSuperAdmin();
+
+    $downloads = 0;
+    try {
+        $downloads = (int)$pdo->query('SELECT COALESCE(SUM(downloads), 0) FROM materials')->fetchColumn();
+    } catch (PDOException $e) {
+        $downloads = 0;
+    }
+
     $stats = [
-        'users'     => (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
-        'admins'    => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='admin'")->fetchColumn(),
-        'explorers' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='explorer'")->fetchColumn(),
-        'materials' => (int)$pdo->query('SELECT COUNT(*) FROM materials')->fetchColumn(),
-        'pending'   => (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE status='pending'")->fetchColumn(),
-        'approved'  => (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE status='approved'")->fetchColumn(),
-        'rejected'  => (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE status='rejected'")->fetchColumn(),
+        'users'        => (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
+        'active_users' => (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_active = TRUE')->fetchColumn(),
+        'admins'       => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='admin'")->fetchColumn(),
+        'explorers'    => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='explorer'")->fetchColumn(),
+        'materials'    => (int)$pdo->query('SELECT COUNT(*) FROM materials')->fetchColumn(),
+        'pending'      => (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE status='pending'")->fetchColumn(),
+        'approved'     => (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE status='approved'")->fetchColumn(),
+        'rejected'     => (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE status='rejected'")->fetchColumn(),
+        'downloads'    => $downloads,
     ];
     jsonResponse(true, 'OK', ['stats' => $stats]);
 }
