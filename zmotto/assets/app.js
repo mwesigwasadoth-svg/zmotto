@@ -56,36 +56,46 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const menuToggle = $('#menuToggle');
-  const navMenu = $('#navMenu');
+  // ================= SPLASH =================
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      const splash = document.getElementById('splash');
+      if (splash) splash.classList.add('hidden');
+    }, 1500);
+  });
 
-  function closeMenu() {
-    navMenu.classList.remove('active');
-    const icon = menuToggle.querySelector('i');
-    if (icon) { icon.classList.remove('fa-times'); icon.classList.add('fa-bars'); }
+  // ================= SIDEBAR =================
+  const menuToggle = $('#menuToggle');
+  const sidebar = $('#sidebar');
+  const sidebarOverlay = $('#sidebarOverlay');
+  const sidebarClose = $('#sidebarClose');
+  const sidebarLogo = $('#sidebarLogo');
+
+  function openSidebar() {
+    sidebar.classList.add('active');
+    sidebarOverlay.classList.add('active');
   }
-  function openMenu() {
-    navMenu.classList.add('active');
-    const icon = menuToggle.querySelector('i');
-    if (icon) { icon.classList.remove('fa-bars'); icon.classList.add('fa-times'); }
+  function closeSidebar() {
+    sidebar.classList.remove('active');
+    sidebarOverlay.classList.remove('active');
   }
 
   menuToggle.addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
-    if (navMenu.classList.contains('active')) closeMenu(); else openMenu();
+    if (sidebar.classList.contains('active')) closeSidebar(); else openSidebar();
   });
 
-  document.addEventListener('click', function (event) {
-    if (!navMenu.contains(event.target) && !menuToggle.contains(event.target)) closeMenu();
-  });
+  sidebarOverlay.addEventListener('click', closeSidebar);
+  sidebarClose.addEventListener('click', closeSidebar);
+  sidebarLogo.addEventListener('click', () => { closeSidebar(); showView('home'); });
 
   document.addEventListener('click', function (e) {
     const navEl = e.target.closest('[data-nav]');
     if (!navEl) return;
     e.preventDefault();
     const target = navEl.dataset.nav;
-    closeMenu();
+    closeSidebar();
 
     if (target === 'home') { showView('home'); return; }
     if (target === 'gallery') { showView('home'); setTimeout(() => { const g = $('#gallery'); if (g) g.scrollIntoView({ behavior: 'smooth' }); }, 150); return; }
@@ -292,7 +302,7 @@
         showToast('OTP sent!', 'success');
         if (data.otp_hint) {
           otpHint.style.display = 'block';
-          otpHint.textContent = '🧪 Test mode — your OTP is: ' + data.otp_hint;
+          otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
         }
         phoneStep1.style.display = 'none';
         phoneStep2.style.display = 'block';
@@ -315,7 +325,7 @@
         showToast('New OTP sent!', 'success');
         if (data.otp_hint) {
           otpHint.style.display = 'block';
-          otpHint.textContent = '🧪 New OTP is: ' + data.otp_hint;
+          otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
         }
         otpInput.value = '';
         otpInput.focus();
@@ -383,33 +393,33 @@
     const authTabs     = document.getElementById('authTabs');
 
     if (!currentUser) {
-      if (navDashboard) navDashboard.style.display = 'none';
-      if (navUpload)    navUpload.style.display    = 'none';
-      if (navAdmin)     navAdmin.style.display     = 'none';
-      if (navAuth)      navAuth.style.display      = 'flex';
+      if (navDashboard) navDashboard.parentElement.style.display = 'none';
+      if (navUpload)    navUpload.parentElement.style.display    = 'none';
+      if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
+      if (navAuth)      navAuth.parentElement.style.display      = 'flex';
       if (heroJoin)     heroJoin.style.display     = 'inline-flex';
       if (authTabs)     authTabs.style.display     = 'flex';
       return;
     }
 
     const role = currentUser.role;
-    if (navAuth)  navAuth.style.display  = 'none';
+    if (navAuth)  navAuth.parentElement.style.display  = 'none';
     if (heroJoin) heroJoin.style.display = 'none';
     if (authTabs) authTabs.style.display = 'none';
 
     if (role === 'super_admin') {
-      if (navDashboard) navDashboard.style.display = 'flex';
-      if (navUpload)    navUpload.style.display    = 'flex';
-      if (navAdmin)     navAdmin.style.display     = 'flex';
+      if (navDashboard) navDashboard.parentElement.style.display = 'flex';
+      if (navUpload)    navUpload.parentElement.style.display    = 'flex';
+      if (navAdmin)     navAdmin.parentElement.style.display     = 'flex';
       refreshPendingBadge();
     } else if (role === 'admin') {
-      if (navDashboard) navDashboard.style.display = 'flex';
-      if (navUpload)    navUpload.style.display    = 'flex';
-      if (navAdmin)     navAdmin.style.display     = 'none';
+      if (navDashboard) navDashboard.parentElement.style.display = 'flex';
+      if (navUpload)    navUpload.parentElement.style.display    = 'flex';
+      if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
     } else {
-      if (navDashboard) navDashboard.style.display = 'none';
-      if (navUpload)    navUpload.style.display    = 'none';
-      if (navAdmin)     navAdmin.style.display     = 'none';
+      if (navDashboard) navDashboard.parentElement.style.display = 'none';
+      if (navUpload)    navUpload.parentElement.style.display    = 'none';
+      if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
     }
   }
 
