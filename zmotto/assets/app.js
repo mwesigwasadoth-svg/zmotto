@@ -4,11 +4,13 @@
   const AUTH_API = 'api/auth.php';
   const MAT_API  = 'api/materials.php';
   const ADM_API  = 'api/admin.php';
+  const ANN_API  = 'api/announcements.php';
 
   const GOOGLE_CLIENT_ID = '41148655217-n2i7n9ml7abbrlmu375gej1gsa9rd5er.apps.googleusercontent.com';
 
   let currentUser = null;
   let resendTimer = null;
+  let cachedAnnouncements = [];
 
   function $(sel, root = document) { return root.querySelector(sel); }
   function $all(sel, root = document) { return Array.from(root.querySelectorAll(sel)); }
@@ -18,7 +20,7 @@
     toast.textContent = message;
     toast.className = 'toast show ' + type;
     clearTimeout(toast._timer);
-    toast._timer = setTimeout(() => toast.classList.remove('show'), 3200);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 4500);
   }
 
   async function apiGet(url) {
@@ -105,6 +107,10 @@
       if (!currentUser) { showToast('Please sign in first', 'error'); showView('auth'); return; }
       showView('browse'); loadBrowse(); return;
     }
+    if (target === 'announcements') {
+      if (!currentUser) { showToast('Please sign in first', 'error'); showView('auth'); return; }
+      showView('announcements'); loadAnnouncements(); return;
+    }
     if (target === 'dashboard') {
       if (!currentUser || !['admin','super_admin'].includes(currentUser.role)) {
         showToast('Admin or super admin only', 'error'); return;
@@ -176,9 +182,8 @@
         showToast(`Welcome, ${data.user.full_name}!`, 'success');
         setTimeout(() => {
           btn.innerHTML = original; btn.disabled = false;
-          if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
-          else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
-          else { showView('browse'); loadBrowse(); }
+          showView('browse'); loadBrowse();
+          checkAnnouncements();
         }, 900);
       } else {
         showToast(data.message || 'Login failed', 'error');
@@ -235,6 +240,7 @@
         setTimeout(() => {
           btn.innerHTML = original; btn.disabled = false;
           showView('browse'); loadBrowse();
+          checkAnnouncements();
         }, 900);
       } else {
         showToast(data.message || 'Registration failed', 'error');
@@ -354,9 +360,8 @@
         setTimeout(() => {
           verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
           verifyOtpBtn.disabled = false;
-          if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
-          else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
-          else { showView('browse'); loadBrowse(); }
+          showView('browse'); loadBrowse();
+          checkAnnouncements();
         }, 900);
       } else {
         showToast(data.message || 'Invalid OTP', 'error');
@@ -372,31 +377,38 @@
 
   function updateUserChip() {
     const chip = $('#userChip');
+    const logoutBtn = $('#logoutBtn');
     if (currentUser) {
       chip.style.display = 'inline-flex';
       $('#userName').textContent = currentUser.full_name;
       $('#userRole').textContent = currentUser.role.replace('_', ' ');
+      if (logoutBtn) logoutBtn.style.display = 'flex';
     } else {
       chip.style.display = 'none';
+      if (logoutBtn) logoutBtn.style.display = 'none';
     }
     applyRoleUI();
   }
 
   function applyRoleUI() {
+    const navAnnounce  = document.getElementById('navAnnouncements');
     const navDashboard = document.getElementById('navDashboard');
     const navUpload    = document.getElementById('navUpload');
     const navAdmin     = document.getElementById('navAdmin');
     const navAuth      = document.getElementById('navAuth');
     const heroJoin     = document.getElementById('heroJoin');
     const authTabs     = document.getElementById('authTabs');
+    const annFormCard  = document.getElementById('announceFormCard');
 
     if (!currentUser) {
+      if (navAnnounce)  navAnnounce.parentElement.style.display  = 'none';
       if (navDashboard) navDashboard.parentElement.style.display = 'none';
       if (navUpload)    navUpload.parentElement.style.display    = 'none';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
       if (navAuth)      navAuth.parentElement.style.display      = 'flex';
       if (heroJoin)     heroJoin.style.display     = 'inline-flex';
       if (authTabs)     authTabs.style.display     = 'flex';
+      if (annFormCard)  annFormCard.style.display  = 'none';
       return;
     }
 
@@ -405,19 +417,24 @@
     if (heroJoin) heroJoin.style.display = 'none';
     if (authTabs) authTabs.style.display = 'none';
 
+    if (navAnnounce) navAnnounce.parentElement.style.display = 'flex';
+
     if (role === 'super_admin') {
       if (navDashboard) navDashboard.parentElement.style.display = 'flex';
       if (navUpload)    navUpload.parentElement.style.display    = 'flex';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'flex';
+      if (annFormCard)  annFormCard.style.display                = 'block';
       refreshPendingBadge();
     } else if (role === 'admin') {
       if (navDashboard) navDashboard.parentElement.style.display = 'flex';
       if (navUpload)    navUpload.parentElement.style.display    = 'flex';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
+      if (annFormCard)  annFormCard.style.display                = 'none';
     } else {
       if (navDashboard) navDashboard.parentElement.style.display = 'none';
       if (navUpload)    navUpload.parentElement.style.display    = 'none';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
+      if (annFormCard)  annFormCard.style.display                = 'none';
     }
   }
 
@@ -436,10 +453,131 @@
     } catch (e) {}
   }
 
+  // ================= ANNOUNCEMENTS =================
+  function seenKey() {
+    return 'zmotto_seen_announcements_' + (currentUser ? currentUser.id : 'guest');
+  }
+
+  function getSeenIds() {
+    try { return JSON.parse(localStorage.getItem(seenKey()) || '[]'); }
+    catch (e) { return []; }
+  }
+
+  function markSeen(ids) {
+    localStorage.setItem(seenKey(), JSON.stringify(ids));
+  }
+
+  async function checkAnnouncements() {
+    if (!currentUser) return;
+    try {
+      const data = await apiGet(ANN_API + '?action=list');
+      if (!data.success) return;
+      cachedAnnouncements = data.announcements || [];
+
+      const seen = getSeenIds();
+      const unseen = cachedAnnouncements.filter(a => !seen.includes(a.id));
+
+      const badge = document.getElementById('announceBadge');
+      if (badge) {
+        badge.textContent = unseen.length;
+        badge.style.display = unseen.length > 0 ? 'inline-block' : 'none';
+      }
+
+      if (unseen.length > 0) {
+        const latest = unseen[0];
+        showToast('📢 Announcement: ' + latest.title, 'announce');
+      }
+    } catch (e) {}
+  }
+
+  async function loadAnnouncements() {
+    const box = $('#announceList');
+    box.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+    try {
+      const data = await apiGet(ANN_API + '?action=list');
+      if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      cachedAnnouncements = data.announcements || [];
+
+      const seen = getSeenIds();
+      const unseen = cachedAnnouncements.filter(a => !seen.includes(a.id));
+      const badge = document.getElementById('announceBadge');
+      if (badge) {
+        badge.textContent = unseen.length;
+        badge.style.display = unseen.length > 0 ? 'inline-block' : 'none';
+      }
+
+      // Mark all as seen once user opens the announcements page
+      markSeen(cachedAnnouncements.map(a => a.id));
+
+      if (!cachedAnnouncements.length) {
+        box.innerHTML = '<p style="color:#64748b;">Hakuna matangazo bado.</p>';
+        return;
+      }
+
+      box.innerHTML = cachedAnnouncements.map(a => `
+        <div class="announce-card">
+          <h4>📢 ${escapeHtml(a.title)}</h4>
+          <div class="announce-meta">
+            <span><i class="fas fa-user"></i> ${escapeHtml(a.author_name || 'Super Admin')}</span>
+            <span><i class="fas fa-clock"></i> ${new Date(a.created_at).toLocaleString()}</span>
+          </div>
+          <div class="announce-body">${escapeHtml(a.message)}</div>
+          ${currentUser && currentUser.role === 'super_admin' ? `
+            <div class="announce-actions">
+              <button class="btn-sm danger" data-del-ann="${a.id}"><i class="fas fa-trash"></i> Delete</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+
+      $all('[data-del-ann]', box).forEach(btn => btn.addEventListener('click', () => deleteAnnouncement(btn.dataset.delAnn)));
+    } catch (err) {
+      box.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
+    }
+  }
+
+  async function deleteAnnouncement(id) {
+    if (!confirm('Delete this announcement?')) return;
+    const data = await apiPostJson(ANN_API + '?action=delete', { id: Number(id) });
+    if (data.success) { showToast('Announcement deleted', 'success'); loadAnnouncements(); }
+    else showToast(data.message || 'Failed', 'error');
+  }
+
+  const announceForm = document.getElementById('announceForm');
+  if (announceForm) {
+    announceForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const title = document.getElementById('annTitle').value.trim();
+      const message = document.getElementById('annMessage').value.trim();
+      if (title.length < 3) { showToast('Title must be 3+ chars', 'error'); return; }
+      if (!message) { showToast('Message required', 'error'); return; }
+
+      const btn = document.getElementById('announceBtn');
+      const original = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Publishing...';
+      btn.disabled = true;
+
+      try {
+        const data = await apiPostJson(ANN_API + '?action=create', { title, message });
+        if (data.success) {
+          showToast('Announcement published', 'success');
+          announceForm.reset();
+          loadAnnouncements();
+        } else {
+          showToast(data.message || 'Failed', 'error');
+        }
+      } catch (err) {
+        showToast('Network error', 'error');
+      }
+      btn.innerHTML = original; btn.disabled = false;
+    });
+  }
+
   $('#logoutBtn').addEventListener('click', async () => {
     try { await apiPostJson(AUTH_API + '?action=logout', {}); } catch (e) {}
     currentUser = null;
     updateUserChip();
+    closeSidebar();
     showToast('Logged out');
     showView('home');
   });
@@ -472,9 +610,8 @@
         currentUser = data.user;
         updateUserChip();
         showToast(`Welcome, ${data.user.full_name}!`, 'success');
-        if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
-        else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
-        else { showView('browse'); loadBrowse(); }
+        showView('browse'); loadBrowse();
+        checkAnnouncements();
       } else {
         showToast(data.message || 'Google login failed', 'error');
       }
@@ -502,12 +639,14 @@
       const pending = mine.filter(m => m.status === 'pending').length;
       const approved = mine.filter(m => m.status === 'approved').length;
       const rejected = mine.filter(m => m.status === 'rejected').length;
+      const downloads = mine.reduce((s, m) => s + (m.downloads || 0), 0);
 
       statsBox.innerHTML = `
         <div class="stat-mini"><h4>${total}</h4><p>My uploads</p></div>
         <div class="stat-mini"><h4>${pending}</h4><p>Pending</p></div>
         <div class="stat-mini"><h4>${approved}</h4><p>Approved</p></div>
         <div class="stat-mini"><h4>${rejected}</h4><p>Rejected</p></div>
+        <div class="stat-mini"><h4>${downloads}</h4><p>Downloads</p></div>
       `;
 
       if (!mine.length) {
@@ -540,6 +679,7 @@
       if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
       if (!data.materials.length) { grid.innerHTML = '<p style="color:#64748b;">No materials match your filters.</p>'; return; }
       grid.innerHTML = data.materials.map(matCardHtml).join('');
+      $all('[data-download-id]', grid).forEach(btn => btn.addEventListener('click', () => trackDownload(btn.dataset.downloadId)));
     } catch (err) {
       grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
     }
@@ -559,13 +699,18 @@
           ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
           ${m.year ? `<span><i class="fas fa-calendar"></i> ${m.year}</span>` : ''}
           ${m.uploader_name ? `<span><i class="fas fa-user"></i> ${escapeHtml(m.uploader_name)}</span>` : ''}
+          <span><i class="fas fa-download"></i> ${m.downloads || 0}</span>
         </div>
         ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
         <div class="material-actions">
-          <a class="btn-sm primary" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download</a>
+          <a class="btn-sm primary" data-download-id="${m.id}" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-download"></i> Download</a>
         </div>
       </div>
     `;
+  }
+
+  async function trackDownload(id) {
+    try { await apiGet(MAT_API + '?action=download&id=' + encodeURIComponent(id)); } catch (e) {}
   }
 
   $('#filterBtn').addEventListener('click', loadBrowse);
@@ -638,6 +783,7 @@
         <div class="material-meta">
           ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
           ${m.year ? `<span><i class="fas fa-calendar"></i> ${m.year}</span>` : ''}
+          <span><i class="fas fa-download"></i> ${m.downloads || 0}</span>
         </div>
         ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
         <div class="material-actions">
@@ -697,12 +843,14 @@
       const s = data.stats;
       box.innerHTML = `
         <div class="stat-mini"><h4>${s.users}</h4><p>Users</p></div>
+        <div class="stat-mini"><h4>${s.active_users}</h4><p>Active users</p></div>
         <div class="stat-mini"><h4>${s.admins}</h4><p>Admins</p></div>
         <div class="stat-mini"><h4>${s.explorers}</h4><p>Explorers</p></div>
         <div class="stat-mini"><h4>${s.materials}</h4><p>Materials</p></div>
         <div class="stat-mini"><h4>${s.pending}</h4><p>Pending</p></div>
         <div class="stat-mini"><h4>${s.approved}</h4><p>Approved</p></div>
         <div class="stat-mini"><h4>${s.rejected}</h4><p>Rejected</p></div>
+        <div class="stat-mini"><h4>${s.downloads}</h4><p>Downloads</p></div>
       `;
     } catch (err) { box.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
   }
@@ -824,9 +972,8 @@
       if (data.success) {
         currentUser = data.user;
         updateUserChip();
-        if (currentUser.role === 'super_admin') { showView('admin'); loadAdminPanel(); }
-        else if (currentUser.role === 'admin') { showView('dashboard'); loadDashboard(); }
-        else { showView('browse'); loadBrowse(); }
+        showView('browse'); loadBrowse();
+        checkAnnouncements();
       } else {
         updateUserChip();
       }
