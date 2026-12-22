@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/db.php';
@@ -33,7 +36,7 @@ try {
             created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
             created_at  TIMESTAMPTZ DEFAULT NOW()
         )
-    );
+    ');
 } catch (PDOException $e) {}
 
 if ($action === 'list') {
