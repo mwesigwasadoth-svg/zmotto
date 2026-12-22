@@ -57,3 +57,10 @@ VALUES
 ('Admin User', 'admin@zmotto.test', '255747023210', '$2y$10$e0NRz0Zk9XjYx0Q8nW8vIeY8c1z6b1F8l1X2q3v4b5n6m7k8j9h0i', 'admin', TRUE, TRUE),
 ('Explorer User', 'explorer@zmotto.test', '255747023211', '$2y$10$e0NRz0Zk9XjYx0Q8nW8vIeY8c1z6b1F8l1X2q3v4b5n6m7k8j9h0i', 'explorer', TRUE, TRUE)
 ON CONFLICT (email) DO NOTHING;
+CREATE TABLE IF NOT EXISTS announcements (
+    id          SERIAL PRIMARY KEY,
+    title       VARCHAR(200) NOT NULL,
+    message     TEXT NOT NULL,
+    created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
