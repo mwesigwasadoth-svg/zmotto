@@ -453,7 +453,6 @@
     } catch (e) {}
   }
 
-  // ================= ANNOUNCEMENTS =================
   function seenKey() {
     return 'zmotto_seen_announcements_' + (currentUser ? currentUser.id : 'guest');
   }
@@ -506,7 +505,6 @@
         badge.style.display = unseen.length > 0 ? 'inline-block' : 'none';
       }
 
-      // Mark all as seen once user opens the announcements page
       markSeen(cachedAnnouncements.map(a => a.id));
 
       if (!cachedAnnouncements.length) {
@@ -732,13 +730,28 @@
 
     const btn = $('#uploadBtn');
     const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading...';
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading... (please wait)';
     btn.disabled = true;
+
+    const progressWrap = document.getElementById('uploadProgress');
+    const progressBar = document.getElementById('uploadProgressBar');
+    const progressText = document.getElementById('uploadProgressText');
+    if (progressWrap) progressWrap.style.display = 'block';
+    let pct = 0;
+    const interval = setInterval(() => {
+      pct = Math.min(pct + 7, 95);
+      if (progressBar) progressBar.style.width = pct + '%';
+      if (progressText) progressText.textContent = `Uploading... ${pct}%`;
+    }, 500);
 
     try {
       const data = await apiPostForm(MAT_API + '?action=upload', formData);
+      clearInterval(interval);
+      if (progressBar) progressBar.style.width = '100%';
+      if (progressText) progressText.textContent = 'Done ✅';
+
       if (data.success) {
-        showToast('Uploaded — pending approval', 'success');
+        showToast('Uploaded to GitHub — pending approval', 'success');
         $('#uploadForm').reset();
         btn.innerHTML = original; btn.disabled = false;
         loadMyUploads();
@@ -748,9 +761,12 @@
         btn.innerHTML = original; btn.disabled = false;
       }
     } catch (err) {
+      clearInterval(interval);
       showToast('Network error', 'error');
       btn.innerHTML = original; btn.disabled = false;
     }
+
+    setTimeout(() => { if (progressWrap) progressWrap.style.display = 'none'; if (progressBar) progressBar.style.width = '0%'; }, 1000);
   });
 
   async function loadMyUploads() {
@@ -842,15 +858,15 @@
       if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
       const s = data.stats;
       box.innerHTML = `
-        <div class="stat-mini"><h4>${s.users}</h4><p>Users</p></div>
-        <div class="stat-mini"><h4>${s.active_users}</h4><p>Active users</p></div>
-        <div class="stat-mini"><h4>${s.admins}</h4><p>Admins</p></div>
-        <div class="stat-mini"><h4>${s.explorers}</h4><p>Explorers</p></div>
-        <div class="stat-mini"><h4>${s.materials}</h4><p>Materials</p></div>
-        <div class="stat-mini"><h4>${s.pending}</h4><p>Pending</p></div>
-        <div class="stat-mini"><h4>${s.approved}</h4><p>Approved</p></div>
-        <div class="stat-mini"><h4>${s.rejected}</h4><p>Rejected</p></div>
-        <div class="stat-mini"><h4>${s.downloads}</h4><p>Downloads</p></div>
+        <div class="stat-mini"><h4>${s.users ?? 0}</h4><p>Users</p></div>
+        <div class="stat-mini"><h4>${s.active_users ?? 0}</h4><p>Active users</p></div>
+        <div class="stat-mini"><h4>${s.admins ?? 0}</h4><p>Admins</p></div>
+        <div class="stat-mini"><h4>${s.explorers ?? 0}</h4><p>Explorers</p></div>
+        <div class="stat-mini"><h4>${s.materials ?? 0}</h4><p>Materials</p></div>
+        <div class="stat-mini"><h4>${s.pending ?? 0}</h4><p>Pending</p></div>
+        <div class="stat-mini"><h4>${s.approved ?? 0}</h4><p>Approved</p></div>
+        <div class="stat-mini"><h4>${s.rejected ?? 0}</h4><p>Rejected</p></div>
+        <div class="stat-mini"><h4>${s.downloads ?? 0}</h4><p>Downloads</p></div>
       `;
     } catch (err) { box.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
   }
