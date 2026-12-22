@@ -56,7 +56,6 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // ================= SPLASH =================
   window.addEventListener('load', () => {
     setTimeout(() => {
       const splash = document.getElementById('splash');
@@ -64,7 +63,6 @@
     }, 1500);
   });
 
-  // ================= SIDEBAR =================
   const menuToggle = $('#menuToggle');
   const sidebar = $('#sidebar');
   const sidebarOverlay = $('#sidebarOverlay');
