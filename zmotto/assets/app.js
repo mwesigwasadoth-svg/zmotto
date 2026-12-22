@@ -289,11 +289,10 @@
     try {
       const data = await apiPostJson(AUTH_API + '?action=phone_request', { phone });
       if (data.success) {
-        showToast('OTP generated — open WhatsApp', 'success');
-        if (data.wa_link) {
+        showToast('OTP sent!', 'success');
+        if (data.otp_hint) {
           otpHint.style.display = 'block';
-          otpHint.innerHTML = 'Bonyeza link hii kufungua WhatsApp na kutuma OTP:<br><a href="' + data.wa_link + '" target="_blank" rel="noopener">Fungua WhatsApp</a>';
-          window.open(data.wa_link, '_blank');
+          otpHint.textContent = '🧪 Test mode — your OTP is: ' + data.otp_hint;
         }
         phoneStep1.style.display = 'none';
         phoneStep2.style.display = 'block';
@@ -313,11 +312,10 @@
     try {
       const data = await apiPostJson(AUTH_API + '?action=phone_resend', { phone });
       if (data.success) {
-        showToast('New OTP generated — open WhatsApp', 'success');
-        if (data.wa_link) {
+        showToast('New OTP sent!', 'success');
+        if (data.otp_hint) {
           otpHint.style.display = 'block';
-          otpHint.innerHTML = 'Bonyeza link hii kufungua WhatsApp na kutuma OTP:<br><a href="' + data.wa_link + '" target="_blank" rel="noopener">Fungua WhatsApp</a>';
-          window.open(data.wa_link, '_blank');
+          otpHint.textContent = '🧪 New OTP is: ' + data.otp_hint;
         }
         otpInput.value = '';
         otpInput.focus();
@@ -477,7 +475,6 @@
     }
   }
 
-  // ================= DASHBOARD (Admin & Super Admin) =================
   async function loadDashboard() {
     if (!currentUser) return;
     const statsBox = $('#dashStats');
@@ -506,7 +503,7 @@
       `;
 
       if (!mine.length) {
-        recentBox.innerHTML = '<p style="color:#64748b;">Bado huja-upload material yoyote.</p>';
+        recentBox.innerHTML = '<p style="color:#64748b;">You have not uploaded any materials yet.</p>';
       } else {
         recentBox.innerHTML = mine.slice(0, 6).map(m => myUploadCardHtml(m)).join('');
       }
@@ -515,7 +512,6 @@
     }
   }
 
-  // ================= BROWSE =================
   async function loadBrowse() {
     const q = $('#filterQ').value.trim();
     const category = $('#filterCategory').value;
@@ -567,7 +563,6 @@
   $('#filterBtn').addEventListener('click', loadBrowse);
   $('#filterQ').addEventListener('keypress', e => { if (e.key === 'Enter') loadBrowse(); });
 
-  // ================= UPLOAD =================
   $('#uploadForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const formData = new FormData();
@@ -678,7 +673,6 @@
     else showToast(data.message || 'Delete failed', 'error');
   }
 
-  // ================= SUPER ADMIN PANEL =================
   async function loadAdminPanel() {
     await loadAdminStats();
     await loadPendingMaterials();
