@@ -161,8 +161,14 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .dash-tab.active{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border-color:transparent;box-shadow:0 8px 18px -4px rgba(249,115,22,.55)}
 .card{background:rgba(255,255,255,.72);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.9);border-radius:26px;padding:1.5rem;box-shadow:0 14px 32px -14px rgba(15,23,42,.15)}
 .card h3{font-size:1.15rem;font-weight:800;margin-bottom:1rem;color:#0f172a}
-.filter-bar{display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:1.4rem}
-.filter-bar .input-wrap{flex:1 1 180px}
+.filter-bar{display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:1.4rem;align-items:flex-end}
+.filter-bar .input-wrap{flex:1 1 170px}
+.filter-bar .input-wrap.no-icon select,.filter-bar .input-wrap.no-icon input{padding-left:.9rem}
+.tag-row{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}
+.tag-pill{padding:.35rem .8rem;border-radius:20px;border:1px solid #e2e8f0;background:#fff;font-size:.78rem;font-weight:700;color:#475569;cursor:pointer;transition:all .2s}
+.tag-pill:hover{background:#fff7ed;border-color:#fed7aa;color:#ea580c}
+.tag-pill.active{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border-color:transparent;box-shadow:0 6px 14px -4px rgba(249,115,22,.5)}
+
 .material-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem}
 .material-card{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);border-radius:22px;padding:1.2rem;box-shadow:0 12px 28px -14px rgba(15,23,42,.18);transition:transform .25s ease;display:flex;flex-direction:column;gap:.6rem}
 .material-card:hover{transform:translateY(-4px)}
@@ -437,36 +443,107 @@ td{color:#1e293b}
 
 <section class="view" id="view-browse">
 <div class="dash-header">
-<div><h2>📚 Explore materials</h2><p>Past papers, slides, and solved UE — searchable and filterable.</p></div>
+<div><h2>📚 Explore materials</h2><p>Past papers, slides, and solved UE — searchable and filterable by college, year & semester.</p></div>
 </div>
+
 <div class="filter-bar">
 <div class="input-wrap"><i class="fas fa-search"></i><input type="text" id="filterQ" placeholder="Search title, course, description..."></div>
 <div class="input-wrap no-icon">
 <select id="filterCategory">
-<option value="">All categories</option>
+<option value="">All Categories</option>
 <option value="past_paper">Past papers</option>
 <option value="slide">Slides</option>
 <option value="ue_solved">UE solved</option>
 </select>
 </div>
-<div class="input-wrap"><i class="fas fa-book"></i><input type="text" id="filterCourse" placeholder="Course code (e.g. CS101)"></div>
-<div class="input-wrap"><i class="fas fa-calendar"></i><input type="text" id="filterYear" placeholder="Year (e.g. 2024)"></div>
+<div class="input-wrap"><i class="fas fa-book"></i><input type="text" id="filterCourse" placeholder="Course Code (e.g. CS101)"></div>
+<div class="input-wrap no-icon">
+<select id="filterCollege">
+<option value="">All Colleges</option>
+<option value="COED">COED</option>
+<option value="COBE">COBE</option>
+<option value="COHSS">COHSS</option>
+<option value="CNMS">CNMS</option>
+<option value="COESE">COESE</option>
+<option value="SONPH">SONPH</option>
+<option value="CIVE">CIVE</option>
+</select>
+</div>
+<div class="input-wrap no-icon">
+<select id="filterSemester">
+<option value="">All Semesters</option>
+<option value="I">Semester I</option>
+<option value="II">Semester II</option>
+</select>
+</div>
 <button class="login-btn" id="filterBtn" style="width:auto;padding:.75rem 1.4rem;"><i class="fas fa-filter"></i> Filter</button>
 </div>
+
+<div class="card" style="margin-bottom:1.4rem;padding:1rem 1.2rem;">
+<div style="font-size:.78rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;">Year (taggle filter)</div>
+<div class="tag-row" id="yearTagRow">
+<button type="button" class="tag-pill active" data-year="">All</button>
+<button type="button" class="tag-pill" data-year="1st">1st</button>
+<button type="button" class="tag-pill" data-year="2nd">2nd</button>
+<button type="button" class="tag-pill" data-year="3rd">3rd</button>
+<button type="button" class="tag-pill" data-year="4th">4th</button>
+<button type="button" class="tag-pill" data-year="5th">5th</button>
+</div>
+</div>
+
 <div class="material-grid" id="browseGrid"></div>
 </section>
 
 <section class="view" id="view-upload">
 <div class="dash-header">
-<div><h2>📤 Upload material</h2><p>Upload past papers, slides, or solved UE. New uploads require Super Admin approval.</p></div>
+<div><h2>📤 Upload material</h2><p>Upload past papers, slides, or solved UE. New uploads auto-approve after 2 minutes if not reviewed.</p></div>
 </div>
 <div class="card" style="max-width:720px;">
 <form id="uploadForm" enctype="multipart/form-data">
 <div class="field"><label for="upTitle">Title</label><div class="input-wrap no-icon"><input type="text" id="upTitle" placeholder="e.g. Computer Networks — Final 2024" required></div></div>
 <div class="field"><label for="upDesc">Description</label><div class="input-wrap no-icon"><textarea id="upDesc" placeholder="Short description"></textarea></div></div>
 <div class="field"><label for="upCategory">Category</label><div class="input-wrap no-icon"><select id="upCategory" required><option value="past_paper">Past paper</option><option value="slide">Slide</option><option value="ue_solved">UE solved</option></select></div></div>
-<div class="field"><label for="upCourse">Course code</label><div class="input-wrap no-icon"><input type="text" id="upCourse" placeholder="e.g. CS101"></div></div>
-<div class="field"><label for="upYear">Year</label><div class="input-wrap no-icon"><input type="number" id="upYear" placeholder="e.g. 2024"></div></div>
+<div class="field"><label for="upCourse">Course Code</label><div class="input-wrap no-icon"><input type="text" id="upCourse" placeholder="e.g. CS101, ED101"></div></div>
+
+<div class="field">
+<label for="upCollege">College</label>
+<div class="input-wrap no-icon">
+<select id="upCollege">
+<option value="">Select college</option>
+<option value="COED">COED</option>
+<option value="COBE">COBE</option>
+<option value="COHSS">COHSS</option>
+<option value="CNMS">CNMS</option>
+<option value="COESE">COESE</option>
+<option value="SONPH">SONPH</option>
+<option value="CIVE">CIVE</option>
+</select>
+</div>
+</div>
+
+<div class="field">
+<label>Year (taggle)</label>
+<div class="tag-row" id="upYearTagRow">
+<button type="button" class="tag-pill active" data-year="">Not set</button>
+<button type="button" class="tag-pill" data-year="1st">1st</button>
+<button type="button" class="tag-pill" data-year="2nd">2nd</button>
+<button type="button" class="tag-pill" data-year="3rd">3rd</button>
+<button type="button" class="tag-pill" data-year="4th">4th</button>
+<button type="button" class="tag-pill" data-year="5th">5th</button>
+</div>
+</div>
+
+<div class="field">
+<label for="upSemester">Semester</label>
+<div class="input-wrap no-icon">
+<select id="upSemester">
+<option value="">Select semester</option>
+<option value="I">Semester I</option>
+<option value="II">Semester II</option>
+</select>
+</div>
+</div>
+
 <div class="field">
 <label for="upFile">File (PDF, DOCX, PPTX, image — max 25MB)</label>
 <div class="input-wrap no-icon"><input type="file" id="upFile" required></div>
@@ -535,6 +612,6 @@ td{color:#1e293b}
 
 <div class="toast" id="toast"></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="assets/app.js?v=2029"></script>
+<script src="assets/app.js?v=2030"></script>
 </body>
 </html>
