@@ -1,7 +1,28 @@
 <?php
 declare(strict_types=1);
 
+$cookieLifetime = 60 * 60 * 24 * 30;
+
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.cookie_httponly', '1');
+ini_set('session.cookie_samesite', 'Lax');
+ini_set('session.gc_maxlifetime', (string)$cookieLifetime);
+
+if (getenv('REDIS_URL')) {
+    ini_set('session.save_handler', 'redis');
+    ini_set('session.save_path', getenv('REDIS_URL'));
+}
+
+session_set_cookie_params([
+    'lifetime' => $cookieLifetime,
+    'path'     => '/',
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+]);
 if (session_status() === PHP_SESSION_NONE) session_start();
+
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/db.php';
@@ -32,7 +53,6 @@ try {
     $pdo->exec('ALTER TABLE materials ADD COLUMN IF NOT EXISTS year INT');
 } catch (PDOException $e) {}
 
-// AUTO-APPROVE materials zilizopita dakika 2 bila kuidhinishwa
 try {
     $pdo->exec("
         UPDATE materials
