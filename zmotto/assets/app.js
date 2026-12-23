@@ -165,6 +165,7 @@
   bindEyeToggle('toggleRegPassword', 'regPassword');
   bindEyeToggle('toggleRegConfirm', 'regConfirm');
 
+  // Year taggle (browse)
   const yearTagRow = document.getElementById('yearTagRow');
   if (yearTagRow) {
     yearTagRow.addEventListener('click', e => {
@@ -177,6 +178,7 @@
     });
   }
 
+  // Year taggle (upload)
   const upYearTagRow = document.getElementById('upYearTagRow');
   if (upYearTagRow) {
     upYearTagRow.addEventListener('click', e => {
@@ -809,25 +811,4 @@
         loadMyUploads();
         if (currentUser.role === 'super_admin') refreshPendingBadge();
       } else {
-        showToast(data.message || 'Upload failed', 'error');
-        btn.innerHTML = original; btn.disabled = false;
-      }
-    } catch (err) {
-      clearInterval(interval);
-      showToast('Network error', 'error');
-      btn.innerHTML = original; btn.disabled = false;
-    }
-  });
-
-  window.addEventListener('DOMContentLoaded', async function () {
-    try {
-      const res = await fetch(AUTH_API + '?action=me', { credentials: 'same-origin' });
-      const data = await res.json();
-      if (data.success && data.user) {
-        currentUser = data.user;
-        updateUserChip();
-        checkAnnouncements();
-      }
-    } catch (e) {}
-  });
-})();
+       
