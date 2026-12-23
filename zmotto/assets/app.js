@@ -26,7 +26,7 @@
   }
 
   async function apiGet(url) {
-    const res = await fetch(url, { credentials: 'same-origin' });
+    const res = await fetch(url, { credentials: 'include' });
     return res.json();
   }
 
@@ -34,7 +34,7 @@
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
+      credentials: 'include',
       body: JSON.stringify(payload || {})
     });
     return res.json();
@@ -43,7 +43,7 @@
   async function apiPostForm(url, formData) {
     const res = await fetch(url, {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       body: formData
     });
     return res.json();
@@ -165,7 +165,6 @@
   bindEyeToggle('toggleRegPassword', 'regPassword');
   bindEyeToggle('toggleRegConfirm', 'regConfirm');
 
-  // Year taggle (browse)
   const yearTagRow = document.getElementById('yearTagRow');
   if (yearTagRow) {
     yearTagRow.addEventListener('click', e => {
@@ -178,7 +177,6 @@
     });
   }
 
-  // Year taggle (upload)
   const upYearTagRow = document.getElementById('upYearTagRow');
   if (upYearTagRow) {
     upYearTagRow.addEventListener('click', e => {
