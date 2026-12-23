@@ -165,7 +165,6 @@
   bindEyeToggle('toggleRegPassword', 'regPassword');
   bindEyeToggle('toggleRegConfirm', 'regConfirm');
 
-  // Year taggle (browse)
   const yearTagRow = document.getElementById('yearTagRow');
   if (yearTagRow) {
     yearTagRow.addEventListener('click', e => {
@@ -178,7 +177,6 @@
     });
   }
 
-  // Year taggle (upload)
   const upYearTagRow = document.getElementById('upYearTagRow');
   if (upYearTagRow) {
     upYearTagRow.addEventListener('click', e => {
@@ -819,247 +817,17 @@
       showToast('Network error', 'error');
       btn.innerHTML = original; btn.disabled = false;
     }
-
-    setTimeout(() => {
-      if (progressWrap) progressWrap.style.display = 'none';
-      if (progressBar) progressBar.style.width = '0%';
-    }, 1000);
   });
 
-  async function loadMyUploads() {
-    const grid = $('#myUploadsGrid');
-    if (!currentUser) return;
-    grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+  window.addEventListener('DOMContentLoaded', async function () {
     try {
-      const data = await apiGet(MAT_API + '?action=list');
-      if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
-      const mine = data.materials.filter(m => m.uploaded_by === currentUser.id);
-      if (!mine.length) { grid.innerHTML = '<p style="color:#64748b;">You have not uploaded any materials yet.</p>'; return; }
-      grid.innerHTML = mine.map(m => myUploadCardHtml(m)).join('');
-      $all('[data-edit-id]', grid).forEach(btn => btn.addEventListener('click', () => editMaterial(btn.dataset.editId)));
-      $all('[data-delete-id]', grid).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.deleteId)));
-    } catch (err) {
-      grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
-    }
-  }
-
-  function myUploadCardHtml(m) {
-    const catLabels = { past_paper: 'Past paper', slide: 'Slide', ue_solved: 'UE solved' };
-    const statusLabels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
-    return `
-      <div class="material-card">
-        <div class="material-top">
-          <span class="badge ${m.category}">${catLabels[m.category] || m.category}</span>
-          <span class="badge status-${m.status}">${statusLabels[m.status] || m.status}</span>
-        </div>
-        <h4>${escapeHtml(m.title)}</h4>
-        <div class="material-meta">
-          ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
-          ${m.college ? `<span><i class="fas fa-university"></i> ${escapeHtml(m.college)}</span>` : ''}
-          ${m.year ? `<span><i class="fas fa-layer-group"></i> ${yearLabel(m.year)}</span>` : ''}
-          ${m.semester ? `<span><i class="fas fa-calendar"></i> Sem ${escapeHtml(m.semester)}</span>` : ''}
-          <span><i class="fas fa-download"></i> ${m.downloads || 0}</span>
-        </div>
-        ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
-        <div class="material-actions">
-          <a class="btn-sm" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-eye"></i> View</a>
-          <button class="btn-sm" data-edit-id="${m.id}"><i class="fas fa-pen"></i> Edit</button>
-          <button class="btn-sm danger" data-delete-id="${m.id}"><i class="fas fa-trash"></i> Delete</button>
-        </div>
-      </div>
-    `;
-  }
-
-  async function editMaterial(id) {
-    const grid = $('#myUploadsGrid');
-    const card = grid.querySelector(`[data-edit-id="${id}"]`)?.closest('.material-card');
-    if (!card) return;
-
-    const title = prompt('New title:', card.querySelector('h4').textContent);
-    if (title === null) return;
-    const desc = prompt('New description:', card.querySelector('.material-desc')?.textContent || '');
-    const cat = prompt('Category (past_paper / slide / ue_solved):', 'past_paper');
-    if (cat === null) return;
-    const course = prompt('Course code:', '');
-    const college = prompt('College (COED/COBE/COHSS/CNMS/COESE/SONPH/CIVE):', '');
-    const year = prompt('Year (1st/2nd/3rd/4th/5th):', '');
-    const semester = prompt('Semester (I/II):', '');
-
-    const data = await apiPostJson(MAT_API + '?action=update', {
-      id: Number(id),
-      title: title.trim(),
-      description: (desc || '').trim(),
-      category: cat.trim(),
-      course_code: (course || '').trim(),
-      college: (college || '').trim(),
-      year: (year || '').trim(),
-      semester: (semester || '').trim()
-    });
-    if (data.success) { showToast('Updated — pending approval again', 'success'); loadMyUploads(); }
-    else showToast(data.message || 'Update failed', 'error');
-  }
-
-  async function deleteMaterial(id) {
-    if (!confirm('Delete this material permanently?')) return;
-    const data = await apiPostJson(MAT_API + '?action=delete', { id: Number(id) });
-    if (data.success) { showToast('Deleted', 'success'); loadMyUploads(); }
-    else showToast(data.message || 'Delete failed', 'error');
-  }
-
-  async function loadAdminPanel() {
-    await loadAdminStats();
-    await loadPendingMaterials();
-    await loadUsers();
-    refreshPendingBadge();
-  }
-
-  async function loadAdminStats() {
-    const box = $('#adminStats');
-    box.innerHTML = '<p style="color:#64748b;">Loading stats...</p>';
-    try {
-      const data = await apiGet(ADM_API + '?action=stats');
-      if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
-      const s = data.stats;
-      box.innerHTML = `
-        <div class="stat-mini"><h4>${s.users ?? 0}</h4><p>Users</p></div>
-        <div class="stat-mini"><h4>${s.active_users ?? 0}</h4><p>Active users</p></div>
-        <div class="stat-mini"><h4>${s.admins ?? 0}</h4><p>Admins</p></div>
-        <div class="stat-mini"><h4>${s.explorers ?? 0}</h4><p>Explorers</p></div>
-        <div class="stat-mini"><h4>${s.materials ?? 0}</h4><p>Materials</p></div>
-        <div class="stat-mini"><h4>${s.pending ?? 0}</h4><p>Pending</p></div>
-        <div class="stat-mini"><h4>${s.approved ?? 0}</h4><p>Approved</p></div>
-        <div class="stat-mini"><h4>${s.rejected ?? 0}</h4><p>Rejected</p></div>
-        <div class="stat-mini"><h4>${s.downloads ?? 0}</h4><p>Downloads</p></div>
-      `;
-    } catch (err) { box.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
-  }
-
-  async function loadPendingMaterials() {
-    const grid = $('#pendingGrid');
-    grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
-    try {
-      const data = await apiGet(MAT_API + '?action=list&status=pending');
-      if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
-      if (!data.materials.length) { grid.innerHTML = '<p style="color:#64748b;">No pending materials</p>'; return; }
-      grid.innerHTML = data.materials.map(m => `
-        <div class="material-card">
-          <div class="material-top">
-            <span class="badge ${m.category}">${m.category.replace('_',' ')}</span>
-            <span class="badge status-pending">Pending</span>
-          </div>
-          <h4>${escapeHtml(m.title)}</h4>
-          <div class="material-meta">
-            ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
-            ${m.college ? `<span><i class="fas fa-university"></i> ${escapeHtml(m.college)}</span>` : ''}
-            ${m.year ? `<span><i class="fas fa-layer-group"></i> ${yearLabel(m.year)}</span>` : ''}
-            ${m.semester ? `<span><i class="fas fa-calendar"></i> Sem ${escapeHtml(m.semester)}</span>` : ''}
-            ${m.uploader_name ? `<span><i class="fas fa-user"></i> ${escapeHtml(m.uploader_name)}</span>` : ''}
-          </div>
-          ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
-          <div class="material-actions">
-            <a class="btn-sm" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-eye"></i> View</a>
-            <button class="btn-sm success" data-approve-id="${m.id}"><i class="fas fa-check"></i> Approve</button>
-            <button class="btn-sm danger" data-reject-id="${m.id}"><i class="fas fa-xmark"></i> Reject</button>
-          </div>
-        </div>
-      `).join('');
-      $all('[data-approve-id]', grid).forEach(btn => btn.addEventListener('click', () => reviewMaterial(btn.dataset.approveId, 'approved')));
-      $all('[data-reject-id]', grid).forEach(btn => btn.addEventListener('click', () => reviewMaterial(btn.dataset.rejectId, 'rejected')));
-    } catch (err) { grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
-  }
-
-  async function reviewMaterial(id, decision) {
-    const data = await apiPostJson(ADM_API + '?action=review_material', { id: Number(id), decision });
-    if (data.success) { showToast('Material ' + decision, 'success'); loadPendingMaterials(); loadAdminStats(); refreshPendingBadge(); }
-    else showToast(data.message || 'Action failed', 'error');
-  }
-
-  async function loadUsers() {
-    const body = $('#usersTableBody');
-    body.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Loading...</td></tr>';
-    try {
-      const data = await apiGet(ADM_API + '?action=users');
-      if (!data.success) { body.innerHTML = `<tr><td colspan="7" style="color:#b91c1c;">${escapeHtml(data.message)}</td></tr>`; return; }
-      body.innerHTML = data.users.map(u => `
-        <tr>
-          <td>${u.id}</td>
-          <td>${escapeHtml(u.full_name)}</td>
-          <td>${escapeHtml(u.email)}</td>
-          <td>${u.phone ? escapeHtml(u.phone) : '—'}</td>
-          <td><span class="badge ${u.role === 'super_admin' ? 'ue_solved' : u.role === 'admin' ? 'slide' : 'past_paper'}">${u.role.replace('_',' ')}</span></td>
-          <td>${u.is_active ? 'Yes' : 'No'}</td>
-          <td>
-            ${u.role !== 'super_admin' ? `<button class="btn-sm" data-toggle-user="${u.id}">${u.is_active ? 'Disable' : 'Enable'}</button>` : '—'}
-            ${u.role === 'explorer' ? `<button class="btn-sm" data-promote-user="${u.id}">Make admin</button>` : ''}
-            ${u.role === 'admin' ? `<button class="btn-sm" data-demote-user="${u.id}">Make explorer</button>` : ''}
-          </td>
-        </tr>
-      `).join('');
-      $all('[data-toggle-user]', body).forEach(btn => btn.addEventListener('click', () => toggleUser(Number(btn.dataset.toggleUser))));
-      $all('[data-promote-user]', body).forEach(btn => btn.addEventListener('click', () => setRole(Number(btn.dataset.promoteUser), 'admin')));
-      $all('[data-demote-user]', body).forEach(btn => btn.addEventListener('click', () => setRole(Number(btn.dataset.demoteUser), 'explorer')));
-    } catch (err) { body.innerHTML = '<tr><td colspan="7" style="color:#b91c1c;">Network error</td></tr>'; }
-  }
-
-  async function toggleUser(id) {
-    const data = await apiPostJson(ADM_API + '?action=toggle_user', { id });
-    if (data.success) { showToast('User status updated', 'success'); loadUsers(); loadAdminStats(); }
-    else showToast(data.message || 'Failed', 'error');
-  }
-
-  async function setRole(id, role) {
-    const data = await apiPostJson(ADM_API + '?action=set_role', { id, role });
-    if (data.success) { showToast('Role set to ' + role, 'success'); loadUsers(); loadAdminStats(); }
-    else showToast(data.message || 'Failed', 'error');
-  }
-
-  $('#createAdminForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const full_name = $('#caName').value.trim();
-    const email = $('#caEmail').value.trim();
-    const phone = $('#caPhone').value.trim();
-    const password = $('#caPassword').value;
-    if (full_name.length < 3) { showToast('Name 3+ chars', 'error'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Valid email required', 'error'); return; }
-    if (password.length < 8) { showToast('Password 8+ chars', 'error'); return; }
-
-    const btn = $('#createAdminBtn');
-    const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating...';
-    btn.disabled = true;
-
-    const data = await apiPostJson(ADM_API + '?action=create_admin', { full_name, email, phone, password });
-    if (data.success) {
-      showToast('Admin created', 'success');
-      $('#createAdminForm').reset();
-      loadUsers(); loadAdminStats();
-    } else showToast(data.message || 'Failed', 'error');
-    btn.innerHTML = original; btn.disabled = false;
-  });
-
-  $all('.dash-tab[data-admin-tab]').forEach(tab => {
-    tab.addEventListener('click', () => {
-      const which = tab.dataset.adminTab;
-      $all('.dash-tab[data-admin-tab]').forEach(t => t.classList.toggle('active', t.dataset.adminTab === which));
-      $('#admin-tab-pending').style.display = which === 'pending' ? 'block' : 'none';
-      $('#admin-tab-users').style.display   = which === 'users'   ? 'block' : 'none';
-      $('#admin-tab-create').style.display  = which === 'create'  ? 'block' : 'none';
-    });
-  });
-
-  (async function init() {
-    try {
-      const data = await apiGet(AUTH_API + '?action=me');
-      if (data.success) {
+      const res = await fetch(AUTH_API + '?action=me', { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.success && data.user) {
         currentUser = data.user;
         updateUserChip();
-        showView('browse'); loadBrowse();
         checkAnnouncements();
-      } else {
-        updateUserChip();
       }
-    } catch (err) {}
-    setTimeout(initGoogle, 600);
-  })();
-
+    } catch (e) {}
+  });
 })();
