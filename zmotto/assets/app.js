@@ -19,6 +19,7 @@
 
   function showToast(message, type = '') {
     const toast = $('#toast');
+    if (!toast) return;
     toast.textContent = message;
     toast.className = 'toast show ' + type;
     clearTimeout(toast._timer);
@@ -60,12 +61,15 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function hideSplash() {
+    const splash = document.getElementById('splash');
+    if (splash) splash.classList.add('hidden');
+  }
+
   window.addEventListener('load', () => {
-    setTimeout(() => {
-      const splash = document.getElementById('splash');
-      if (splash) splash.classList.add('hidden');
-    }, 1500);
+    setTimeout(hideSplash, 800);
   });
+  setTimeout(hideSplash, 3000);
 
   const menuToggle = $('#menuToggle');
   const sidebar = $('#sidebar');
@@ -82,15 +86,17 @@
     sidebarOverlay.classList.remove('active');
   }
 
-  menuToggle.addEventListener('click', function (e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (sidebar.classList.contains('active')) closeSidebar(); else openSidebar();
-  });
+  if (menuToggle) {
+    menuToggle.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (sidebar.classList.contains('active')) closeSidebar(); else openSidebar();
+    });
+  }
 
-  sidebarOverlay.addEventListener('click', closeSidebar);
-  sidebarClose.addEventListener('click', closeSidebar);
-  sidebarLogo.addEventListener('click', () => { closeSidebar(); showView('home'); });
+  if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
+  if (sidebarClose) sidebarClose.addEventListener('click', closeSidebar);
+  if (sidebarLogo) sidebarLogo.addEventListener('click', () => { closeSidebar(); showView('home'); });
 
   document.addEventListener('click', function (e) {
     const navEl = e.target.closest('[data-nav]');
@@ -133,7 +139,8 @@
     }
   });
 
-  $('#logoHome').addEventListener('click', () => showView('home'));
+  const logoHome = $('#logoHome');
+  if (logoHome) logoHome.addEventListener('click', () => showView('home'));
 
   $all('.auth-tab').forEach(tab => {
     tab.addEventListener('click', () => {
@@ -143,9 +150,12 @@
       $('#pane-register').classList.toggle('active', which === 'register');
     });
   });
-  $('#gotoRegister').addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[1].click(); });
-  $('#gotoLogin').addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[0].click(); });
-  $('#heroJoin').addEventListener('click', () => { showView('auth'); $all('.auth-tab')[1].click(); });
+  const gotoRegister = $('#gotoRegister');
+  const gotoLogin = $('#gotoLogin');
+  const heroJoin = $('#heroJoin');
+  if (gotoRegister) gotoRegister.addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[1]?.click(); });
+  if (gotoLogin) gotoLogin.addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[0]?.click(); });
+  if (heroJoin) heroJoin.addEventListener('click', () => { showView('auth'); $all('.auth-tab')[1]?.click(); });
 
   function bindEyeToggle(buttonId, inputId) {
     const btn = document.getElementById(buttonId);
@@ -165,7 +175,6 @@
   bindEyeToggle('toggleRegPassword', 'regPassword');
   bindEyeToggle('toggleRegConfirm', 'regConfirm');
 
-  // Year taggle (browse)
   const yearTagRow = document.getElementById('yearTagRow');
   if (yearTagRow) {
     yearTagRow.addEventListener('click', e => {
@@ -178,7 +187,6 @@
     });
   }
 
-  // Year taggle (upload)
   const upYearTagRow = document.getElementById('upYearTagRow');
   if (upYearTagRow) {
     upYearTagRow.addEventListener('click', e => {
@@ -190,94 +198,103 @@
     });
   }
 
-  $('#loginForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const email = $('#email').value.trim();
-    const password = $('#password').value;
-    if (!email || !password) { showToast('Fill in all fields', 'error'); return; }
+  const loginForm = $('#loginForm');
+  if (loginForm) {
+    loginForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const email = $('#email').value.trim();
+      const password = $('#password').value;
+      if (!email || !password) { showToast('Fill in all fields', 'error'); return; }
 
-    const btn = $('#loginBtn');
-    const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Signing in...';
-    btn.disabled = true;
+      const btn = $('#loginBtn');
+      const original = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Signing in...';
+      btn.disabled = true;
 
-    try {
-      const data = await apiPostJson(AUTH_API + '?action=login', { email, password });
-      if (data.success) {
-        currentUser = data.user;
-        updateUserChip();
-        showToast(`Welcome, ${data.user.full_name}!`, 'success');
-        setTimeout(() => {
+      try {
+        const data = await apiPostJson(AUTH_API + '?action=login', { email, password });
+        if (data.success) {
+          currentUser = data.user;
+          updateUserChip();
+          showToast(`Welcome, ${data.user.full_name}!`, 'success');
+          setTimeout(() => {
+            btn.innerHTML = original; btn.disabled = false;
+            showView('browse'); loadBrowse();
+            checkAnnouncements();
+          }, 900);
+        } else {
+          showToast(data.message || 'Login failed', 'error');
           btn.innerHTML = original; btn.disabled = false;
-          showView('browse'); loadBrowse();
-          checkAnnouncements();
-        }, 900);
-      } else {
-        showToast(data.message || 'Login failed', 'error');
+        }
+      } catch (err) {
+        showToast('Network error', 'error');
         btn.innerHTML = original; btn.disabled = false;
       }
-    } catch (err) {
-      showToast('Network error', 'error');
-      btn.innerHTML = original; btn.disabled = false;
-    }
-  });
+    });
+  }
 
   const regPassword = $('#regPassword');
-  regPassword.addEventListener('input', function () {
-    const val = regPassword.value; let score = 0;
-    if (val.length >= 8) score++;
-    if (/[A-Z]/.test(val)) score++;
-    if (/[0-9]/.test(val)) score++;
-    if (/[^A-Za-z0-9]/.test(val)) score++;
-    const bar = $('#strengthBar'), text = $('#strengthText');
-    bar.style.width = (score / 4) * 100 + '%';
-    if (!val) { bar.style.background = 'transparent'; text.textContent = 'Use 8+ chars, letters & numbers'; text.style.color = '#64748b'; }
-    else if (score <= 1) { bar.style.background = '#ef4444'; text.textContent = 'Weak password'; text.style.color = '#ef4444'; }
-    else if (score === 2) { bar.style.background = '#f59e0b'; text.textContent = 'Fair password'; text.style.color = '#d97706'; }
-    else if (score === 3) { bar.style.background = '#22c55e'; text.textContent = 'Good password'; text.style.color = '#15803d'; }
-    else { bar.style.background = '#16a34a'; text.textContent = 'Strong password'; text.style.color = '#15803d'; }
-  });
+  if (regPassword) {
+    regPassword.addEventListener('input', function () {
+      const val = regPassword.value; let score = 0;
+      if (val.length >= 8) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const bar = $('#strengthBar'), text = $('#strengthText');
+      if (!bar || !text) return;
+      bar.style.width = (score / 4) * 100 + '%';
+      if (!val) { bar.style.background = 'transparent'; text.textContent = 'Use 8+ chars, letters & numbers'; text.style.color = '#64748b'; }
+      else if (score <= 1) { bar.style.background = '#ef4444'; text.textContent = 'Weak password'; text.style.color = '#ef4444'; }
+      else if (score === 2) { bar.style.background = '#f59e0b'; text.textContent = 'Fair password'; text.style.color = '#d97706'; }
+      else if (score === 3) { bar.style.background = '#22c55e'; text.textContent = 'Good password'; text.style.color = '#15803d'; }
+      else { bar.style.background = '#16a34a'; text.textContent = 'Strong password'; text.style.color = '#15803d'; }
+    });
+  }
 
-  $('#registerForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const full_name = $('#regName').value.trim();
-    const email = $('#regEmail').value.trim();
-    const phone = $('#regPhone').value.trim();
-    const password = regPassword.value;
-    const confirm_password = $('#regConfirm').value;
+  const registerForm = $('#registerForm');
+  if (registerForm) {
+    registerForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const full_name = $('#regName').value.trim();
+      const email = $('#regEmail').value.trim();
+      const phone = $('#regPhone').value.trim();
+      const password = regPassword.value;
+      const confirm_password = $('#regConfirm').value;
 
-    if (full_name.length < 3) { showToast('Full name must be 3+ chars', 'error'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Valid email required', 'error'); return; }
-    if (password.length < 8) { showToast('Password must be 8+ chars', 'error'); return; }
-    if (password !== confirm_password) { showToast('Passwords do not match', 'error'); return; }
+      if (full_name.length < 3) { showToast('Full name must be 3+ chars', 'error'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Valid email required', 'error'); return; }
+      if (password.length < 8) { showToast('Password must be 8+ chars', 'error'); return; }
+      if (password !== confirm_password) { showToast('Passwords do not match', 'error'); return; }
 
-    const btn = $('#registerBtn');
-    const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating...';
-    btn.disabled = true;
+      const btn = $('#registerBtn');
+      const original = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating...';
+      btn.disabled = true;
 
-    try {
-      const data = await apiPostJson(AUTH_API + '?action=register', { full_name, email, phone, password, confirm_password });
-      if (data.success) {
-        currentUser = data.user;
-        updateUserChip();
-        showToast(`Welcome to Zmotto, ${data.user.full_name}!`, 'success');
-        $('#registerForm').reset();
-        $('#strengthBar').style.width = '0%';
-        setTimeout(() => {
+      try {
+        const data = await apiPostJson(AUTH_API + '?action=register', { full_name, email, phone, password, confirm_password });
+        if (data.success) {
+          currentUser = data.user;
+          updateUserChip();
+          showToast(`Welcome to Zmotto, ${data.user.full_name}!`, 'success');
+          registerForm.reset();
+          $('#strengthBar').style.width = '0%';
+          setTimeout(() => {
+            btn.innerHTML = original; btn.disabled = false;
+            showView('browse'); loadBrowse();
+            checkAnnouncements();
+          }, 900);
+        } else {
+          showToast(data.message || 'Registration failed', 'error');
           btn.innerHTML = original; btn.disabled = false;
-          showView('browse'); loadBrowse();
-          checkAnnouncements();
-        }, 900);
-      } else {
-        showToast(data.message || 'Registration failed', 'error');
+        }
+      } catch (err) {
+        showToast('Network error', 'error');
         btn.innerHTML = original; btn.disabled = false;
       }
-    } catch (err) {
-      showToast('Network error', 'error');
-      btn.innerHTML = original; btn.disabled = false;
-    }
-  });
+    });
+  }
 
   const phoneBtn = $('#phoneBtn'), phonePanel = $('#phonePanel');
   const phoneStep1 = $('#phoneStep1'), phoneStep2 = $('#phoneStep2');
@@ -297,12 +314,14 @@
     });
   }
 
-  phoneBtn.addEventListener('click', () => {
-    phonePanel.classList.toggle('active');
-    phoneStep1.style.display = 'block';
-    phoneStep2.style.display = 'none';
-    otpHint.style.display = 'none';
-  });
+  if (phoneBtn) {
+    phoneBtn.addEventListener('click', () => {
+      phonePanel.classList.toggle('active');
+      phoneStep1.style.display = 'block';
+      phoneStep2.style.display = 'none';
+      otpHint.style.display = 'none';
+    });
+  }
 
   function startResendCountdown() {
     if (!resendOtpBtn) return;
@@ -322,96 +341,102 @@
     }, 1000);
   }
 
-  sendOtpBtn.addEventListener('click', async () => {
-    const phone = phoneInput.value.trim();
-    if (!phone) { showToast('Enter phone number', 'error'); return; }
-    sendOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Sending...';
-    sendOtpBtn.disabled = true;
-    try {
-      const data = await apiPostJson(AUTH_API + '?action=phone_request', { phone });
-      if (data.success) {
-        showToast('OTP sent!', 'success');
-        if (data.otp_hint) {
-          otpHint.style.display = 'block';
-          otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
-        }
-        phoneStep1.style.display = 'none';
-        phoneStep2.style.display = 'block';
-        otpInput.focus();
-        startResendCountdown();
-      } else showToast(data.message || 'Failed', 'error');
-    } catch (err) { showToast('Network error', 'error'); }
-    sendOtpBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send OTP';
-    sendOtpBtn.disabled = false;
-  });
+  if (sendOtpBtn) {
+    sendOtpBtn.addEventListener('click', async () => {
+      const phone = phoneInput.value.trim();
+      if (!phone) { showToast('Enter phone number', 'error'); return; }
+      sendOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Sending...';
+      sendOtpBtn.disabled = true;
+      try {
+        const data = await apiPostJson(AUTH_API + '?action=phone_request', { phone });
+        if (data.success) {
+          showToast('OTP sent!', 'success');
+          if (data.otp_hint) {
+            otpHint.style.display = 'block';
+            otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
+          }
+          phoneStep1.style.display = 'none';
+          phoneStep2.style.display = 'block';
+          otpInput.focus();
+          startResendCountdown();
+        } else showToast(data.message || 'Failed', 'error');
+      } catch (err) { showToast('Network error', 'error'); }
+      sendOtpBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send OTP';
+      sendOtpBtn.disabled = false;
+    });
+  }
 
-  resendOtpBtn.addEventListener('click', async () => {
-    const phone = phoneInput.value.trim();
-    if (!phone) { showToast('Enter phone number', 'error'); return; }
-    resendOtpBtn.disabled = true;
-    resendOtpBtn.textContent = 'Sending...';
-    try {
-      const data = await apiPostJson(AUTH_API + '?action=phone_resend', { phone });
-      if (data.success) {
-        showToast('New OTP sent!', 'success');
-        if (data.otp_hint) {
-          otpHint.style.display = 'block';
-          otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
+  if (resendOtpBtn) {
+    resendOtpBtn.addEventListener('click', async () => {
+      const phone = phoneInput.value.trim();
+      if (!phone) { showToast('Enter phone number', 'error'); return; }
+      resendOtpBtn.disabled = true;
+      resendOtpBtn.textContent = 'Sending...';
+      try {
+        const data = await apiPostJson(AUTH_API + '?action=phone_resend', { phone });
+        if (data.success) {
+          showToast('New OTP sent!', 'success');
+          if (data.otp_hint) {
+            otpHint.style.display = 'block';
+            otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
+          }
+          otpInput.value = '';
+          otpInput.focus();
+          startResendCountdown();
+        } else {
+          showToast(data.message || 'Resend failed', 'error');
+          startResendCountdown();
         }
-        otpInput.value = '';
-        otpInput.focus();
-        startResendCountdown();
-      } else {
-        showToast(data.message || 'Resend failed', 'error');
+      } catch (err) {
+        showToast('Network error', 'error');
         startResendCountdown();
       }
-    } catch (err) {
-      showToast('Network error', 'error');
-      startResendCountdown();
-    }
-  });
+    });
+  }
 
-  verifyOtpBtn.addEventListener('click', async () => {
-    const phone = phoneInput.value.trim();
-    const code = otpInput.value.trim();
-    if (code.length !== 6) { showToast('Enter 6-digit OTP', 'error'); return; }
-    verifyOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Verifying...';
-    verifyOtpBtn.disabled = true;
-    try {
-      const data = await apiPostJson(AUTH_API + '?action=phone_verify', { phone, code });
-      if (data.success) {
-        currentUser = data.user;
-        updateUserChip();
-        showToast(`Welcome, ${data.user.full_name}!`, 'success');
-        clearInterval(resendTimer);
-        setTimeout(() => {
+  if (verifyOtpBtn) {
+    verifyOtpBtn.addEventListener('click', async () => {
+      const phone = phoneInput.value.trim();
+      const code = otpInput.value.trim();
+      if (code.length !== 6) { showToast('Enter 6-digit OTP', 'error'); return; }
+      verifyOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Verifying...';
+      verifyOtpBtn.disabled = true;
+      try {
+        const data = await apiPostJson(AUTH_API + '?action=phone_verify', { phone, code });
+        if (data.success) {
+          currentUser = data.user;
+          updateUserChip();
+          showToast(`Welcome, ${data.user.full_name}!`, 'success');
+          clearInterval(resendTimer);
+          setTimeout(() => {
+            verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
+            verifyOtpBtn.disabled = false;
+            showView('browse'); loadBrowse();
+            checkAnnouncements();
+          }, 900);
+        } else {
+          showToast(data.message || 'Invalid OTP', 'error');
           verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
           verifyOtpBtn.disabled = false;
-          showView('browse'); loadBrowse();
-          checkAnnouncements();
-        }, 900);
-      } else {
-        showToast(data.message || 'Invalid OTP', 'error');
+        }
+      } catch (err) {
+        showToast('Network error', 'error');
         verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
         verifyOtpBtn.disabled = false;
       }
-    } catch (err) {
-      showToast('Network error', 'error');
-      verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
-      verifyOtpBtn.disabled = false;
-    }
-  });
+    });
+  }
 
   function updateUserChip() {
     const chip = $('#userChip');
     const logoutBtn = $('#logoutBtn');
     if (currentUser) {
-      chip.style.display = 'inline-flex';
-      $('#userName').textContent = currentUser.full_name;
-      $('#userRole').textContent = currentUser.role.replace('_', ' ');
+      if (chip) chip.style.display = 'inline-flex';
+      if ($('#userName')) $('#userName').textContent = currentUser.full_name;
+      if ($('#userRole')) $('#userRole').textContent = currentUser.role.replace('_', ' ');
       if (logoutBtn) logoutBtn.style.display = 'flex';
     } else {
-      chip.style.display = 'none';
+      if (chip) chip.style.display = 'none';
       if (logoutBtn) logoutBtn.style.display = 'none';
     }
     applyRoleUI();
@@ -518,6 +543,7 @@
 
   async function loadAnnouncements() {
     const box = $('#announceList');
+    if (!box) return;
     box.innerHTML = '<p style="color:#64748b;">Loading...</p>';
     try {
       const data = await apiGet(ANN_API + '?action=list');
@@ -598,14 +624,17 @@
     });
   }
 
-  $('#logoutBtn').addEventListener('click', async () => {
-    try { await apiPostJson(AUTH_API + '?action=logout', {}); } catch (e) {}
-    currentUser = null;
-    updateUserChip();
-    closeSidebar();
-    showToast('Logged out');
-    showView('home');
-  });
+  const logoutBtn = $('#logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      try { await apiPostJson(AUTH_API + '?action=logout', {}); } catch (e) {}
+      currentUser = null;
+      updateUserChip();
+      closeSidebar();
+      showToast('Logged out');
+      showView('home');
+    });
+  }
 
   function initGoogle() {
     if (!window.google || !GOOGLE_CLIENT_ID) return;
@@ -613,8 +642,8 @@
     google.accounts.id.initialize({
       client_id: GOOGLE_CLIENT_ID,
       callback: handleGoogleCredential,
-      auto_select: true,
-      cancel_on_tap_outside: false
+      auto_select: false,
+      cancel_on_tap_outside: true
     });
     const btn = document.getElementById('googleBtn');
     if (btn) {
@@ -645,10 +674,70 @@
     }
   }
 
+  function myUploadCardHtml(m) {
+    const catLabels = { past_paper: 'Past paper', slide: 'Slide', ue_solved: 'UE solved' };
+    const statusLabels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+    return `
+      <div class="material-card">
+        <div class="material-top">
+          <span class="badge ${m.category}">${catLabels[m.category] || m.category}</span>
+          <span class="badge status-${m.status}">${statusLabels[m.status] || m.status}</span>
+        </div>
+        <h4>${escapeHtml(m.title)}</h4>
+        <div class="material-meta">
+          ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
+          ${m.college ? `<span><i class="fas fa-university"></i> ${escapeHtml(m.college)}</span>` : ''}
+          ${m.year ? `<span><i class="fas fa-layer-group"></i> ${yearLabel(m.year)}</span>` : ''}
+          ${m.semester ? `<span><i class="fas fa-calendar"></i> Sem ${escapeHtml(m.semester)}</span>` : ''}
+          <span><i class="fas fa-download"></i> ${m.downloads || 0}</span>
+        </div>
+        ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
+        <div class="material-actions">
+          <a class="btn-sm primary" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-download"></i> Open</a>
+          <button class="btn-sm danger" data-del-mat="${m.id}"><i class="fas fa-trash"></i> Delete</button>
+        </div>
+      </div>
+    `;
+  }
+
+  async function loadMyUploads() {
+    if (!currentUser) return;
+    const box = $('#myUploadsList');
+    if (!box) return;
+    box.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+    try {
+      const data = await apiGet(MAT_API + '?action=list');
+      if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      const mine = (data.materials || []).filter(m => m.uploaded_by === currentUser.id);
+      if (!mine.length) {
+        box.innerHTML = '<p style="color:#64748b;">No uploads yet.</p>';
+        return;
+      }
+      box.innerHTML = mine.map(myUploadCardHtml).join('');
+      $all('[data-del-mat]', box).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.delMat)));
+    } catch (err) {
+      box.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
+    }
+  }
+
+  async function deleteMaterial(id) {
+    if (!confirm('Delete this material?')) return;
+    const data = await apiPostJson(MAT_API + '?action=delete', { id: Number(id) });
+    if (data.success) {
+      showToast('Deleted', 'success');
+      loadMyUploads();
+      loadDashboard();
+      refreshPendingBadge();
+    } else {
+      showToast(data.message || 'Delete failed', 'error');
+    }
+  }
+
   async function loadDashboard() {
     if (!currentUser) return;
     const statsBox = $('#dashStats');
     const recentBox = $('#dashRecent');
+    if (!statsBox || !recentBox) return;
     statsBox.innerHTML = '<p style="color:#64748b;">Loading...</p>';
     recentBox.innerHTML = '';
 
@@ -678,6 +767,7 @@
         recentBox.innerHTML = '<p style="color:#64748b;">You have not uploaded any materials yet.</p>';
       } else {
         recentBox.innerHTML = mine.slice(0, 6).map(m => myUploadCardHtml(m)).join('');
+        $all('[data-del-mat]', recentBox).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.delMat)));
       }
     } catch (err) {
       statsBox.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
@@ -685,11 +775,11 @@
   }
 
   async function loadBrowse() {
-    const q = $('#filterQ').value.trim();
-    const category = $('#filterCategory').value;
-    const course = $('#filterCourse').value.trim();
-    const college = $('#filterCollege').value;
-    const semester = $('#filterSemester').value;
+    const q = $('#filterQ')?.value.trim() || '';
+    const category = $('#filterCategory')?.value || '';
+    const course = $('#filterCourse')?.value.trim() || '';
+    const college = $('#filterCollege')?.value || '';
+    const semester = $('#filterSemester')?.value || '';
     const year = selectedBrowseYear;
 
     const params = new URLSearchParams({ action: 'list' });
@@ -701,6 +791,7 @@
     if (year) params.set('year', year);
 
     const grid = $('#browseGrid');
+    if (!grid) return;
     grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
 
     try {
@@ -755,59 +846,189 @@
     try { await apiGet(MAT_API + '?action=download&id=' + encodeURIComponent(id)); } catch (e) {}
   }
 
-  $('#filterBtn').addEventListener('click', loadBrowse);
-  $('#filterQ').addEventListener('keypress', e => { if (e.key === 'Enter') loadBrowse(); });
+  const filterBtn = $('#filterBtn');
+  const filterQ = $('#filterQ');
+  if (filterBtn) filterBtn.addEventListener('click', loadBrowse);
+  if (filterQ) filterQ.addEventListener('keypress', e => { if (e.key === 'Enter') loadBrowse(); });
 
-  $('#uploadForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const formData = new FormData();
-    formData.append('title', $('#upTitle').value.trim());
-    formData.append('description', $('#upDesc').value.trim());
-    formData.append('category', $('#upCategory').value);
-    formData.append('course_code', $('#upCourse').value.trim());
-    formData.append('college', $('#upCollege').value);
-    formData.append('year', selectedUploadYear);
-    formData.append('semester', $('#upSemester').value);
+  const uploadForm = $('#uploadForm');
+  if (uploadForm) {
+    uploadForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('title', $('#upTitle').value.trim());
+      formData.append('description', $('#upDesc').value.trim());
+      formData.append('category', $('#upCategory').value);
+      formData.append('course_code', $('#upCourse').value.trim());
+      formData.append('college', $('#upCollege').value);
+      formData.append('year', selectedUploadYear);
+      formData.append('semester', $('#upSemester').value);
 
-    const fileInput = $('#upFile');
-    if (fileInput.files[0]) formData.append('file', fileInput.files[0]);
+      const fileInput = $('#upFile');
+      if (fileInput.files[0]) formData.append('file', fileInput.files[0]);
 
-    if (!formData.get('title')) { showToast('Title required', 'error'); return; }
-    if (!fileInput.files[0]) { showToast('File required', 'error'); return; }
+      if (!formData.get('title')) { showToast('Title required', 'error'); return; }
+      if (!fileInput.files[0]) { showToast('File required', 'error'); return; }
 
-    const btn = $('#uploadBtn');
-    const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading... (please wait)';
-    btn.disabled = true;
+      const btn = $('#uploadBtn');
+      const original = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading... (please wait)';
+      btn.disabled = true;
 
-    const progressWrap = document.getElementById('uploadProgress');
-    const progressBar = document.getElementById('uploadProgressBar');
-    const progressText = document.getElementById('uploadProgressText');
-    if (progressWrap) progressWrap.style.display = 'block';
-    let pct = 0;
-    const interval = setInterval(() => {
-      pct = Math.min(pct + 7, 95);
-      if (progressBar) progressBar.style.width = pct + '%';
-      if (progressText) progressText.textContent = `Uploading... ${pct}%`;
-    }, 500);
+      const progressWrap = document.getElementById('uploadProgress');
+      const progressBar = document.getElementById('uploadProgressBar');
+      const progressText = document.getElementById('uploadProgressText');
+      if (progressWrap) progressWrap.style.display = 'block';
+      let pct = 0;
+      const interval = setInterval(() => {
+        pct = Math.min(pct + 7, 95);
+        if (progressBar) progressBar.style.width = pct + '%';
+        if (progressText) progressText.textContent = `Uploading... ${pct}%`;
+      }, 500);
+
+      try {
+        const data = await apiPostForm(MAT_API + '?action=upload', formData);
+        clearInterval(interval);
+        if (progressBar) progressBar.style.width = '100%';
+        if (progressText) progressText.textContent = 'Done ✅';
+
+        if (data.success) {
+          showToast('Uploaded — auto-approves in 2 min if not reviewed', 'success');
+          uploadForm.reset();
+          selectedUploadYear = '';
+          const row = document.getElementById('upYearTagRow');
+          if (row) {
+            $all('.tag-pill', row).forEach(p => p.classList.remove('active'));
+            const first = row.querySelector('.tag-pill[data-year=""]');
+            if (first) first.classList.add('active');
+          }
+          btn.innerHTML = original; btn.disabled = false;
+          loadMyUploads();
+          if (currentUser && currentUser.role === 'super_admin') refreshPendingBadge();
+        } else {
+          showToast(data.message || 'Upload failed', 'error');
+          btn.innerHTML = original; btn.disabled = false;
+        }
+      } catch (err) {
+        clearInterval(interval);
+        showToast('Network error', 'error');
+        btn.innerHTML = original; btn.disabled = false;
+      }
+    });
+  }
+
+  async function loadAdminPanel() {
+    if (!currentUser || currentUser.role !== 'super_admin') return;
+    const statsBox = $('#adminStats');
+    const pendingBox = $('#pendingList');
+    const usersBox = $('#usersTableBody');
 
     try {
-      const data = await apiPostForm(MAT_API + '?action=upload', formData);
-      clearInterval(interval);
-      if (progressBar) progressBar.style.width = '100%';
-      if (progressText) progressText.textContent = 'Done ✅';
+      const [statsRes, pendingRes, usersRes] = await Promise.all([
+        apiGet(ADM_API + '?action=stats'),
+        apiGet(MAT_API + '?action=list&status=pending'),
+        apiGet(ADM_API + '?action=users')
+      ]);
 
-      if (data.success) {
-        showToast('Uploaded — auto-approves in 2 min if not reviewed', 'success');
-        $('#uploadForm').reset();
-        selectedUploadYear = '';
-        const row = document.getElementById('upYearTagRow');
-        if (row) {
-          $all('.tag-pill', row).forEach(p => p.classList.remove('active'));
-          const first = row.querySelector('.tag-pill[data-year=""]');
-          if (first) first.classList.add('active');
-        }
-        btn.innerHTML = original; btn.disabled = false;
-        loadMyUploads();
-        if (currentUser.role === 'super_admin') refreshPendingBadge();
+      if (statsRes.success && statsBox) {
+        const s = statsRes.stats;
+        statsBox.innerHTML = `
+          <div class="stat-mini"><h4>${s.users}</h4><p>Users</p></div>
+          <div class="stat-mini"><h4>${s.admins}</h4><p>Admins</p></div>
+          <div class="stat-mini"><h4>${s.explorers}</h4><p>Explorers</p></div>
+          <div class="stat-mini"><h4>${s.pending}</h4><p>Pending</p></div>
+          <div class="stat-mini"><h4>${s.approved}</h4><p>Approved</p></div>
+          <div class="stat-mini"><h4>${s.downloads}</h4><p>Downloads</p></div>
+        `;
+      }
+
+      if (pendingRes.success && pendingBox) {
+        const list = pendingRes.materials || [];
+        pendingBox.innerHTML = list.length ? list.map(m => `
+          <div class="material-card">
+            <div class="material-top">
+              <span class="badge ${m.category}">${escapeHtml(m.category)}</span>
+              <span class="badge status-pending">Pending</span>
+            </div>
+            <h4>${escapeHtml(m.title)}</h4>
+            <div class="material-meta">
+              <span>${escapeHtml(m.course_code || '')}</span>
+              <span>${escapeHtml(m.uploader_name || '')}</span>
+            </div>
+            <div class="material-actions">
+              <a class="btn-sm" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener">Preview</a>
+              <button class="btn-sm success" data-review="${m.id}" data-decision="approved">Approve</button>
+              <button class="btn-sm danger" data-review="${m.id}" data-decision="rejected">Reject</button>
+            </div>
+          </div>
+        `).join('') : '<p style="color:#64748b;">No pending materials.</p>';
+
+        $all('[data-review]', pendingBox).forEach(btn => {
+          btn.addEventListener('click', () => reviewMaterial(Number(btn.dataset.review), btn.dataset.decision));
+        });
+      }
+
+      if (usersRes.success && usersBox) {
+        usersBox.innerHTML = (usersRes.users || []).map(u => `
+          <tr>
+            <td>${u.id}</td>
+            <td>${escapeHtml(u.full_name)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td>${escapeHtml(u.role)}</td>
+            <td>${u.is_active ? 'Active' : 'Disabled'}</td>
+            <td>
+              ${u.role !== 'super_admin' ? `
+                <button class="btn-sm" data-toggle-user="${u.id}">${u.is_active ? 'Disable' : 'Enable'}</button>
+              ` : ''}
+            </td>
+          </tr>
+        `).join('');
+
+        $all('[data-toggle-user]', usersBox).forEach(btn => {
+          btn.addEventListener('click', () => toggleUser(Number(btn.dataset.toggleUser)));
+        });
+      }
+    } catch (err) {
+      showToast('Failed to load admin panel', 'error');
+    }
+  }
+
+  async function reviewMaterial(id, decision) {
+    const data = await apiPostJson(ADM_API + '?action=review_material', { id, decision });
+    if (data.success) {
+      showToast(`Material ${decision}`, 'success');
+      loadAdminPanel();
+      refreshPendingBadge();
+    } else {
+      showToast(data.message || 'Review failed', 'error');
+    }
+  }
+
+  async function toggleUser(id) {
+    const data = await apiPostJson(ADM_API + '?action=toggle_user', { id });
+    if (data.success) {
+      showToast('User status updated', 'success');
+      loadAdminPanel();
+    } else {
+      showToast(data.message || 'Action failed', 'error');
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', async function () {
+    initGoogle();
+    try {
+      const res = await fetch(AUTH_API + '?action=me', { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.success && data.user) {
+        currentUser = data.user;
+        updateUserChip();
+        checkAnnouncements();
       } else {
+        updateUserChip();
+      }
+    } catch (e) {
+      updateUserChip();
+    }
+    hideSplash();
+  });
+})();
