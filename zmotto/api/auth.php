@@ -129,6 +129,8 @@ if ($action === 'me') {
     $stmt->execute(['id' => $_SESSION['user_id']]);
     $user = $stmt->fetch();
     if (!$user) jsonResponse(false, 'Session invalid');
+    $_SESSION['user_name'] = $user['full_name'];
+    $_SESSION['user_role'] = $user['role'];
     jsonResponse(true, 'OK', ['user' => $user]);
 }
 
