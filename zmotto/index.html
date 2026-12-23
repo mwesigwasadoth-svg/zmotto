@@ -12,7 +12,7 @@ body::before{content:"";position:fixed;inset:0;background-image:url('assets/imag
 body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,rgba(248,250,252,.82),rgba(255,247,237,.65));z-index:-1;pointer-events:none}
 
 #splash{position:fixed;inset:0;background:rgba(15,23,42,.96);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;transition:opacity .5s ease, visibility .5s ease}
-#splash.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#splash.hidden{opacity:0;visibility:hidden}
 .splash-logo{width:160px;height:160px;border-radius:50%;background:linear-gradient(135deg,#f97316,#dc2626);display:flex;align-items:center;justify-content:center;box-shadow:0 0 60px rgba(249,115,22,.65);animation:spinPulse 1.8s ease-in-out infinite;position:relative}
 .splash-logo::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:4px solid transparent;border-top-color:#fb923c;border-right-color:#f97316;animation:spin 1.2s linear infinite}
 .splash-logo i{font-size:4.8rem;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.4)}
@@ -46,7 +46,7 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .orb-3{width:260px;height:260px;background:rgba(168,85,247,.18);top:40%;left:65%;animation-delay:-9s}
 @keyframes floatOrb{0%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-35px) scale(1.08)}100%{transform:translate(-25px,25px) scale(.96)}}
 
-.wrapper{max-width:1280px;margin:0 auto;padding:0 2rem;width:100%;position:relative;z-index:1;flex:1}
+.wrapper{max-width:1280px;margin:0 auto;padding:0 2rem;width:100%;position:relative;z-index:1}
 .header{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:1rem 0;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;background:rgba(248,250,252,.88);backdrop-filter:blur(14px);border-bottom:1px solid rgba(226,232,240,.7)}
 .logo-area{display:flex;align-items:center;gap:.5rem;cursor:pointer}
 .logo-icon{font-size:2.2rem;color:#f97316;filter:drop-shadow(0 2px 8px rgba(249,115,22,.45));animation:flamePulse 2.4s ease-in-out infinite}
@@ -121,6 +121,9 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .eye-toggle{position:absolute;right:1rem;top:50%;transform:translateY(-50%);color:#94a3b8;cursor:pointer;font-size:1rem;transition:color .2s;background:none;border:none;padding:.25rem;display:flex;align-items:center;justify-content:center}
 .eye-toggle:hover{color:#f97316}
 .eye-toggle:focus{outline:none}
+.strength{margin-top:.4rem;height:6px;border-radius:10px;background:rgba(148,163,184,.25);overflow:hidden}
+.strength-bar{height:100%;width:0%;border-radius:10px;transition:width .35s ease,background .35s ease}
+.strength-text{font-size:.7rem;font-weight:600;margin-top:.25rem;padding-left:.2rem;color:#64748b}
 .form-row{display:flex;align-items:center;justify-content:space-between;margin:.15rem 0 1.15rem;font-size:.83rem}
 .remember{display:flex;align-items:center;gap:.45rem;color:#475569;cursor:pointer}
 .remember input{accent-color:#f97316;width:16px;height:16px}
@@ -135,6 +138,8 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .social-btn:hover{background:#fff;transform:translateY(-2px)}
 .social-btn.google i{color:#ea4335}
 .social-btn.phone i{color:#f97316}
+#googleBtn{overflow:hidden;display:flex;align-items:center;justify-content:center}
+#googleBtn iframe{max-width:100%!important}
 .signup-note{text-align:center;margin-top:1.1rem;font-size:.86rem;color:#475569}
 .signup-note a{color:#ea580c;font-weight:700;cursor:pointer;text-decoration:none}
 .terms{display:flex;align-items:flex-start;gap:.5rem;font-size:.78rem;color:#475569;margin:.3rem 0 1.05rem;line-height:1.4}
@@ -145,7 +150,8 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .otp-input{letter-spacing:8px;font-size:1.1rem !important;text-align:center;padding-left:1rem !important}
 .resend-row{display:flex;align-items:center;justify-content:center;margin-top:.6rem;font-size:.82rem;color:#64748b;gap:.4rem}
 .resend-btn{background:none;border:none;color:#ea580c;font-weight:700;cursor:pointer;font-size:.82rem;text-decoration:none;padding:.2rem .3rem}
-.resend-btn:disabled{color:#94a3b8;cursor:not-allowed}
+.resend-btn:hover{text-decoration:underline}
+.resend-btn:disabled{color:#94a3b8;cursor:not-allowed;text-decoration:none}
 
 .dash-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem}
 .dash-header h2{font-size:1.7rem;font-weight:800;color:#0f172a}
@@ -155,11 +161,11 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 .dash-tab.active{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border-color:transparent;box-shadow:0 8px 18px -4px rgba(249,115,22,.55)}
 .card{background:rgba(255,255,255,.72);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.9);border-radius:26px;padding:1.5rem;box-shadow:0 14px 32px -14px rgba(15,23,42,.15)}
 .card h3{font-size:1.15rem;font-weight:800;margin-bottom:1rem;color:#0f172a}
-.filter-bar{display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:1.1rem;align-items:flex-end}
-.filter-bar .field{margin-bottom:0;flex:1 1 165px}
+.filter-bar{display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:1.4rem;align-items:flex-end}
+.filter-bar .input-wrap{flex:1 1 170px}
 .filter-bar .input-wrap.no-icon select,.filter-bar .input-wrap.no-icon input{padding-left:.9rem}
-.tag-row{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.25rem}
-.tag-pill{padding:.36rem .85rem;border-radius:20px;border:1px solid #e2e8f0;background:#fff;font-size:.78rem;font-weight:700;color:#475569;cursor:pointer;transition:all .2s}
+.tag-row{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}
+.tag-pill{padding:.35rem .8rem;border-radius:20px;border:1px solid #e2e8f0;background:#fff;font-size:.78rem;font-weight:700;color:#475569;cursor:pointer;transition:all .2s}
 .tag-pill:hover{background:#fff7ed;border-color:#fed7aa;color:#ea580c}
 .tag-pill.active{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border-color:transparent;box-shadow:0 6px 14px -4px rgba(249,115,22,.5)}
 
@@ -191,18 +197,20 @@ body::after{content:"";position:fixed;inset:0;background:linear-gradient(135deg,
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 th,td{padding:.65rem .7rem;text-align:left;border-bottom:1px solid rgba(148,163,184,.2)}
 th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
+td{color:#1e293b}
 
 .announce-card{background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.95);border-radius:22px;padding:1.3rem;box-shadow:0 12px 28px -14px rgba(15,23,42,.18);display:flex;flex-direction:column;gap:.6rem;border-left:5px solid #f97316}
 .announce-card h4{font-size:1.05rem;font-weight:800;color:#0f172a}
 .announce-meta{font-size:.75rem;color:#64748b;display:flex;gap:.7rem;flex-wrap:wrap}
 .announce-body{font-size:.9rem;color:#334155;line-height:1.55;white-space:pre-wrap}
+.announce-actions{display:flex;gap:.5rem;margin-top:.4rem}
 
 .upload-progress{margin-top:.6rem}
 .upload-progress-bar-wrap{height:10px;background:#e2e8f0;border-radius:10px;overflow:hidden}
 .upload-progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#f97316,#ea580c);transition:width .3s ease}
 .upload-progress-text{font-size:.78rem;color:#64748b;margin-top:.3rem;text-align:center;font-weight:600}
 
-.toast{position:fixed;top:1.2rem;left:50%;transform:translateX(-50%) translateY(-140%);background:#0f172a;color:#fff;padding:.78rem 1.35rem;border-radius:40px;font-size:.88rem;font-weight:600;z-index:2000;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.toast{position:fixed;top:1.2rem;left:50%;transform:translateX(-50%) translateY(-120%);background:#0f172a;color:#fff;padding:.78rem 1.35rem;border-radius:40px;font-size:.88rem;font-weight:600;z-index:2000;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.22,1,.36,1)}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast.error{background:#b91c1c}
 .toast.success{background:#15803d}
@@ -213,9 +221,12 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 .footer .credit{font-weight:700;color:#0f172a}
 .whatsapp-float{position:fixed;bottom:2rem;right:2rem;background:#25D366;color:white;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.1rem;box-shadow:0 10px 25px rgba(37,211,102,.45);z-index:1000;text-decoration:none;border:2px solid rgba(255,255,255,.7);animation:floatWobble 3.2s ease-in-out infinite}
 @keyframes floatWobble{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.whatsapp-float:hover{background:#128C7E;transform:scale(1.12) translateY(-4px)}
+.whatsapp-float::after{content:"Chat with us";position:absolute;right:75px;background:#1e293b;color:white;font-size:.8rem;padding:6px 14px;border-radius:40px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;font-weight:500}
+.whatsapp-float:hover::after{opacity:1}
 
 @media (max-width:780px){.hero-content{padding:2.2rem 1.6rem}.hero-content h1{font-size:2rem}.hero{min-height:380px}}
-@media (max-width:640px){.wrapper{padding:0 1.1rem}.logo-text{font-size:1.55rem}.logo-icon{font-size:1.9rem}.hero{min-height:330px;border-radius:28px}.hero-content h1{font-size:1.75rem}.login-card{padding:1.9rem 1.35rem 1.6rem;border-radius:30px}.whatsapp-float{width:56px;height:56px;font-size:1.8rem;bottom:1.4rem;right:1.4rem}}
+@media (max-width:640px){.wrapper{padding:0 1.1rem}.logo-text{font-size:1.55rem}.logo-icon{font-size:1.9rem}.hero{min-height:330px;border-radius:28px}.hero-content h1{font-size:1.75rem}.login-card{padding:1.9rem 1.35rem 1.6rem;border-radius:30px}.whatsapp-float{width:56px;height:56px;font-size:1.8rem;bottom:1.4rem;right:1.4rem}.whatsapp-float::after{display:none}}
 </style>
 </head>
 <body>
@@ -229,15 +240,20 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
 <div class="orb orb-3"></div>
+
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <aside class="sidebar" id="sidebar">
 <div class="sidebar-header">
-<div class="sidebar-logo" id="sidebarLogo"><i class="fas fa-fire"></i><span>zmotto</span></div>
-<button class="sidebar-close" id="sidebarClose" type="button"><i class="fas fa-times"></i></button>
+<div class="sidebar-logo" id="sidebarLogo">
+<i class="fas fa-fire"></i>
+<span>zmotto</span>
+</div>
+<button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
 </div>
 <ul>
 <li><a href="#" data-nav="home"><i class="fas fa-house"></i> Home</a></li>
+<li><a href="#" data-nav="gallery"><i class="fas fa-images"></i> UDOM Gallery</a></li>
 <li><a href="#" data-nav="browse"><i class="fas fa-compass"></i> Explore Materials</a></li>
 <li><a href="#" data-nav="announcements" id="navAnnouncements"><i class="fas fa-bullhorn"></i> Announcements <span class="nav-badge" id="announceBadge" style="display:none;">0</span></a></li>
 <li><a href="#" data-nav="dashboard" id="navDashboard"><i class="fas fa-chart-line"></i> Dashboard</a></li>
@@ -246,24 +262,29 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 <li><a href="#" data-nav="auth" id="navAuth"><i class="fas fa-fire"></i> Sign In / Register</a></li>
 </ul>
 <div class="sidebar-footer">
-<button class="logout-side-btn" id="logoutBtn" type="button" style="display:none;"><i class="fas fa-right-from-bracket"></i> Logout</button>
+<button class="logout-side-btn" id="logoutBtn" style="display:none;"><i class="fas fa-right-from-bracket"></i> Logout</button>
 </div>
 </aside>
 
 <div class="wrapper">
 <header class="header">
-<div class="logo-area" id="logoHome"><i class="fas fa-fire logo-icon"></i><span class="logo-text">zmotto</span></div>
+<div class="logo-area" id="logoHome">
+<i class="fas fa-fire logo-icon"></i>
+<span class="logo-text">zmotto</span>
+</div>
 <div class="header-right">
 <div class="user-chip" id="userChip">
 <i class="fas fa-user-circle"></i>
 <span id="userName">User</span>
 <span class="role" id="userRole">explorer</span>
 </div>
-<button class="menu-toggle" id="menuToggle" type="button" aria-label="Menu"><i class="fas fa-bars"></i></button>
+<button class="menu-toggle" id="menuToggle" type="button" aria-label="Menu">
+<i class="fas fa-bars"></i>
+</button>
 </div>
 </header>
 
-<main class="main-content">
+<div class="main-content">
 <section class="view active" id="view-home">
 <div class="hero">
 <div class="hero-bg"></div>
@@ -271,7 +292,7 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 <div class="hero-content">
 <div class="hero-tag"><i class="fas fa-graduation-cap"></i> University of Dodoma</div>
 <h1>Your <span>study arsenal</span> at UDOM</h1>
-<p>Past papers, lecture slides, and solved UE exams — all in one place.</p>
+<p>Past papers, lecture slides, and solved UE exams — all in one place. Built for students, by students.</p>
 <div class="hero-actions">
 <button class="hero-btn primary" id="heroJoin" type="button"><i class="fas fa-user-plus"></i> Join Zmotto</button>
 <a href="#" class="hero-btn ghost" id="heroExplore" data-nav="browse"><i class="fas fa-compass"></i> Explore Resources</a>
@@ -286,96 +307,46 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 <div class="stat"><i class="fas fa-users"></i><h4>5K+</h4><p>UDOM students</p></div>
 </div>
 
-<div class="section-head"><h2>📍 Life at UDOM</h2><p>Scenes from the University of Dodoma campus</p></div>
+<div id="gallery" style="margin-bottom:3rem;">
+<div class="section-head">
+<h2>📍 Life at UDOM</h2>
+<p>Scenes from the University of Dodoma campus</p>
+</div>
 <div class="gallery">
-<div class="gallery-item"><img src="assets/images/udom-main.jpg" alt="UDOM main" onerror="this.src='https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=600&q=80'"><div class="gallery-caption"><i class="fas fa-building"></i> Main Administration</div></div>
-<div class="gallery-item"><img src="assets/images/udom-campus.jpg" alt="UDOM campus" onerror="this.src='https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=600&q=80'"><div class="gallery-caption"><i class="fas fa-tree"></i> Green Campus</div></div>
-<div class="gallery-item"><img src="assets/images/udom-library.jpg" alt="UDOM library" onerror="this.src='https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=600&q=80'"><div class="gallery-caption"><i class="fas fa-book-open"></i> Library & Study Halls</div></div>
-<div class="gallery-item"><img src="assets/images/udom-students.jpg" alt="UDOM students" onerror="this.src='https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=600&q=80'"><div class="gallery-caption"><i class="fas fa-graduation-cap"></i> Graduation Day</div></div>
+<div class="gallery-item">
+<img src="assets/images/udom-main.jpg" alt="UDOM main building" onerror="this.src='https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=600&q=80'">
+<div class="gallery-caption"><i class="fas fa-building"></i> Main Administration</div>
 </div>
-</section>
-
-<section class="view" id="view-browse">
-<div class="dash-header">
-<div><h2>📚 Explore Materials</h2><p>Chuja kwa Course Code, College, Year, Semester au Category</p></div>
+<div class="gallery-item">
+<img src="assets/images/udom-campus.jpg" alt="UDOM campus" onerror="this.src='https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=600&q=80'">
+<div class="gallery-caption"><i class="fas fa-tree"></i> Green Campus</div>
 </div>
-
-<div class="card" style="margin-bottom:1.4rem;">
-<div class="filter-bar">
-<div class="field">
-<label for="filterQ">Search</label>
-<div class="input-wrap no-icon"><input type="text" id="filterQ" placeholder="Title, topic..."></div>
+<div class="gallery-item">
+<img src="assets/images/udom-library.jpg" alt="UDOM library" onerror="this.src='https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=600&q=80'">
+<div class="gallery-caption"><i class="fas fa-book-open"></i> Library & Study Halls</div>
 </div>
-<div class="field">
-<label for="filterCourse">Course Code</label>
-<div class="input-wrap no-icon"><input type="text" id="filterCourse" placeholder="e.g. CS101, ED101"></div>
-</div>
-<div class="field">
-<label for="filterCollege">College</label>
-<div class="input-wrap no-icon">
-<select id="filterCollege">
-<option value="">All Colleges</option>
-<option value="COED">COED</option>
-<option value="COBE">COBE</option>
-<option value="COHSS">COHSS</option>
-<option value="CNMS">CNMS</option>
-<option value="COESE">COESE</option>
-<option value="SONPH">SONPH</option>
-<option value="CIVE">CIVE</option>
-</select>
-</div>
-</div>
-<div class="field">
-<label for="filterCategory">Category</label>
-<div class="input-wrap no-icon">
-<select id="filterCategory">
-<option value="">All Categories</option>
-<option value="past_paper">Past Paper</option>
-<option value="slide">Slide</option>
-<option value="ue_solved">UE Solved</option>
-</select>
-</div>
-</div>
-<div class="field">
-<label for="filterSemester">Semester</label>
-<div class="input-wrap no-icon">
-<select id="filterSemester">
-<option value="">All Semesters</option>
-<option value="I">Semester I</option>
-<option value="II">Semester II</option>
-</select>
+<div class="gallery-item">
+<img src="assets/images/udom-students.jpg" alt="UDOM students" onerror="this.src='https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=600&q=80'">
+<div class="gallery-caption"><i class="fas fa-graduation-cap"></i> Graduation Day</div>
 </div>
 </div>
 </div>
-
-<div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
-<span style="font-size:.8rem;font-weight:700;color:#475569;">Year:</span>
-<div class="tag-row" id="filterYearGroup">
-<button type="button" class="tag-pill active" data-year="">All</button>
-<button type="button" class="tag-pill" data-year="1st">1st</button>
-<button type="button" class="tag-pill" data-year="2nd">2nd</button>
-<button type="button" class="tag-pill" data-year="3rd">3rd</button>
-<button type="button" class="tag-pill" data-year="4th">4th</button>
-<button type="button" class="tag-pill" data-year="5th">5th</button>
-</div>
-</div>
-</div>
-
-<div class="material-grid" id="browseGrid"></div>
 </section>
 
 <section class="view" id="view-announcements">
 <div class="dash-header">
 <div><h2>📢 Announcements</h2><p>Taarifa na matangazo kutoka kwa Super Admin</p></div>
 </div>
+
 <div class="card" id="announceFormCard" style="display:none;margin-bottom:1.5rem;max-width:720px;">
 <h3>➕ Publish new announcement</h3>
 <form id="announceForm">
-<div class="field"><label for="annTitle">Title</label><div class="input-wrap no-icon"><input type="text" id="annTitle" required></div></div>
-<div class="field"><label for="annMessage">Message</label><div class="input-wrap no-icon"><textarea id="annMessage" required></textarea></div></div>
+<div class="field"><label for="annTitle">Title</label><div class="input-wrap no-icon"><input type="text" id="annTitle" placeholder="e.g. New Past Papers Uploaded" required></div></div>
+<div class="field"><label for="annMessage">Message</label><div class="input-wrap no-icon"><textarea id="annMessage" placeholder="Write the announcement..." required></textarea></div></div>
 <button type="submit" class="login-btn" id="announceBtn"><i class="fas fa-bullhorn"></i> Publish announcement</button>
 </form>
 </div>
+
 <div id="announceList" style="display:flex;flex-direction:column;gap:1rem;"></div>
 </section>
 
@@ -393,15 +364,27 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 <p>Sign in to unlock past papers, slides & solved UE</p>
 </div>
 <form id="loginForm" autocomplete="off">
-<div class="field"><label for="email">Email</label><div class="input-wrap"><i class="fas fa-envelope"></i><input type="text" id="email" placeholder="you@example.com" required></div></div>
-<div class="field"><label for="password">Password</label><div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="password" placeholder="••••••••" required style="padding-right:2.8rem;"><button type="button" class="eye-toggle" id="toggleLoginPassword" aria-label="Show password"><i class="fas fa-eye"></i></button></div></div>
-<div class="form-row"><label class="remember"><input type="checkbox"> Remember me</label><a href="#" class="forgot">Forgot password?</a></div>
+<div class="field">
+<label for="email">Email</label>
+<div class="input-wrap"><i class="fas fa-envelope"></i><input type="text" id="email" placeholder="you@example.com" required></div>
+</div>
+<div class="field">
+<label for="password">Password</label>
+<div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="password" placeholder="••••••••" required style="padding-right:2.8rem;"><button type="button" class="eye-toggle" id="toggleLoginPassword" aria-label="Show password"><i class="fas fa-eye"></i></button></div>
+</div>
+<div class="form-row">
+<label class="remember"><input type="checkbox"> Remember me</label>
+<a href="#" class="forgot">Forgot password?</a>
+</div>
 <button type="submit" class="login-btn" id="loginBtn"><i class="fas fa-arrow-right-to-bracket"></i> Sign in</button>
 </form>
+
 <div class="divider">or continue with</div>
 <div class="social-row">
-<button type="button" class="social-btn phone" id="phoneBtn"><i class="fas fa-phone-alt"></i> Phone OTP</button>
+<div id="googleBtn" class="social-btn google"></div>
+<button type="button" class="social-btn phone" id="phoneBtn"><i class="fas fa-phone-alt"></i> Phone Number</button>
 </div>
+
 <div class="phone-panel" id="phonePanel">
 <div id="otpHint" class="otp-hint" style="display:none;"></div>
 <div class="field" id="phoneStep1">
@@ -411,61 +394,122 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 </div>
 <div class="field" id="phoneStep2" style="display:none;">
 <label for="otpInput">Enter 6-digit OTP</label>
-<div class="input-wrap"><i class="fas fa-key"></i><input type="text" id="otpInput" maxlength="6" class="otp-input" placeholder="------"></div>
-<button type="button" class="login-btn" id="verifyOtpBtn" style="margin-top:.8rem;"><i class="fas fa-check-circle"></i> Verify & Sign In</button>
-<div class="resend-row"><button type="button" class="resend-btn" id="resendOtpBtn" disabled>Resend OTP</button></div>
+<div class="input-wrap"><i class="fas fa-key"></i><input type="text" id="otpInput" name="otp" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" class="otp-input" placeholder="------" required></div>
+<button type="button" class="login-btn" id="verifyOtpBtn" style="margin-top:.8rem;"><i class="fas fa-check-circle"></i> Verify & Continue</button>
+<div class="resend-row">
+<span>Hukupata OTP?</span>
+<button type="button" class="resend-btn" id="resendOtpBtn" disabled><i class="fas fa-rotate-right"></i> Resend OTP</button>
 </div>
 </div>
+</div>
+<p class="signup-note">New to Zmotto? <a id="gotoRegister">Create an account</a></p>
 </div>
 
 <div class="auth-pane" id="pane-register">
 <div class="login-header">
-<div class="login-badge"><i class="fas fa-graduation-cap"></i> Join Zmotto</div>
+<div class="login-badge"><i class="fas fa-user-plus"></i> Join Zmotto</div>
 <h2>Create account</h2>
-<p>Register as a UDOM student explorer</p>
+<p>Start as an Explorer — browse all approved materials</p>
 </div>
-<form id="registerForm">
-<div class="field"><label for="regName">Full Name</label><div class="input-wrap"><i class="fas fa-user"></i><input type="text" id="regName" required></div></div>
-<div class="field"><label for="regEmail">Email</label><div class="input-wrap"><i class="fas fa-envelope"></i><input type="email" id="regEmail" required></div></div>
-<div class="field"><label for="regPassword">Password</label><div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="regPassword" minlength="6" required></div></div>
-<label class="terms"><input type="checkbox" required> I agree to Zmotto community guidelines</label>
-<button type="submit" class="login-btn" id="regBtn"><i class="fas fa-user-plus"></i> Create account</button>
+<form id="registerForm" autocomplete="off">
+<div class="field"><label for="regName">Full name</label><div class="input-wrap"><i class="fas fa-user"></i><input type="text" id="regName" placeholder="e.g. Sir Mbasha" required></div></div>
+<div class="field"><label for="regEmail">Email address</label><div class="input-wrap"><i class="fas fa-envelope"></i><input type="email" id="regEmail" placeholder="you@example.com" required></div></div>
+<div class="field"><label for="regPhone">Phone number</label><div class="input-wrap"><i class="fas fa-phone"></i><input type="tel" id="regPhone" placeholder="0747 023 209"></div></div>
+<div class="field">
+<label for="regPassword">Password</label>
+<div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="regPassword" placeholder="Minimum 8 characters" required style="padding-right:2.8rem;"><button type="button" class="eye-toggle" id="toggleRegPassword" aria-label="Show password"><i class="fas fa-eye"></i></button></div>
+<div class="strength"><div class="strength-bar" id="strengthBar"></div></div>
+<div class="strength-text" id="strengthText">Use 8+ chars, letters & numbers</div>
+</div>
+<div class="field"><label for="regConfirm">Confirm password</label><div class="input-wrap"><i class="fas fa-lock-open"></i><input type="password" id="regConfirm" placeholder="Re-enter password" required style="padding-right:2.8rem;"><button type="button" class="eye-toggle" id="toggleRegConfirm" aria-label="Show password"><i class="fas fa-eye"></i></button></div></div>
+<label class="terms"><input type="checkbox" id="regTerms" required><span>I agree to the Terms of Service and Privacy Policy.</span></label>
+<button type="submit" class="login-btn" id="registerBtn"><i class="fas fa-user-plus"></i> Create account</button>
 </form>
+<p class="signup-note">Already have an account? <a id="gotoLogin">Sign in</a></p>
 </div>
 </div>
 </section>
 
 <section class="view" id="view-dashboard">
-<div class="dash-header"><div><h2>📊 Dashboard</h2><p>Muhtasari wa mfumo na materials</p></div></div>
+<div class="dash-header">
+<div><h2>📊 My Dashboard</h2><p>Takwimu za materials zako na hali ya approval</p></div>
+</div>
 <div class="stats-grid" id="dashStats"></div>
-<div class="card"><h3>Recent Materials</h3><div class="material-grid" id="dashGrid"></div></div>
+<div class="card">
+<h3>📌 Recent uploads</h3>
+<div class="material-grid" id="dashRecent"></div>
+</div>
+</section>
+
+<section class="view" id="view-browse">
+<div class="dash-header">
+<div><h2>📚 Explore materials</h2><p>Past papers, slides, and solved UE — searchable and filterable by college, year & semester.</p></div>
+</div>
+
+<div class="filter-bar">
+<div class="input-wrap"><i class="fas fa-search"></i><input type="text" id="filterQ" placeholder="Search title, course, description..."></div>
+<div class="input-wrap no-icon">
+<select id="filterCategory">
+<option value="">All Categories</option>
+<option value="past_paper">Past papers</option>
+<option value="slide">Slides</option>
+<option value="ue_solved">UE solved</option>
+</select>
+</div>
+<div class="input-wrap"><i class="fas fa-book"></i><input type="text" id="filterCourse" placeholder="Course Code (e.g. CS101)"></div>
+<div class="input-wrap no-icon">
+<select id="filterCollege">
+<option value="">All Colleges</option>
+<option value="COED">COED</option>
+<option value="COBE">COBE</option>
+<option value="COHSS">COHSS</option>
+<option value="CNMS">CNMS</option>
+<option value="COESE">COESE</option>
+<option value="SONPH">SONPH</option>
+<option value="CIVE">CIVE</option>
+</select>
+</div>
+<div class="input-wrap no-icon">
+<select id="filterSemester">
+<option value="">All Semesters</option>
+<option value="I">Semester I</option>
+<option value="II">Semester II</option>
+</select>
+</div>
+<button class="login-btn" id="filterBtn" style="width:auto;padding:.75rem 1.4rem;"><i class="fas fa-filter"></i> Filter</button>
+</div>
+
+<div class="card" style="margin-bottom:1.4rem;padding:1rem 1.2rem;">
+<div style="font-size:.78rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;">Year (taggle filter)</div>
+<div class="tag-row" id="yearTagRow">
+<button type="button" class="tag-pill active" data-year="">All</button>
+<button type="button" class="tag-pill" data-year="1st">1st</button>
+<button type="button" class="tag-pill" data-year="2nd">2nd</button>
+<button type="button" class="tag-pill" data-year="3rd">3rd</button>
+<button type="button" class="tag-pill" data-year="4th">4th</button>
+<button type="button" class="tag-pill" data-year="5th">5th</button>
+</div>
+</div>
+
+<div class="material-grid" id="browseGrid"></div>
 </section>
 
 <section class="view" id="view-upload">
-<div class="dash-header"><div><h2>☁️ Upload Material</h2><p>Inasubiri idhini (auto-approve dakika 2 baada ya kupakiwa)</p></div></div>
+<div class="dash-header">
+<div><h2>📤 Upload material</h2><p>Upload past papers, slides, or solved UE. New uploads auto-approve after 2 minutes if not reviewed.</p></div>
+</div>
 <div class="card" style="max-width:720px;">
 <form id="uploadForm" enctype="multipart/form-data">
-<div class="field"><label for="upTitle">Title</label><div class="input-wrap no-icon"><input type="text" id="upTitle" name="title" required></div></div>
-<div class="filter-bar">
-<div class="field">
-<label for="upCategory">Category</label>
-<div class="input-wrap no-icon">
-<select id="upCategory" name="category" required>
-<option value="past_paper">Past Paper</option>
-<option value="slide">Slide</option>
-<option value="ue_solved">UE Solved</option>
-</select>
-</div>
-</div>
-<div class="field">
-<label for="upCourse">Course Code</label>
-<div class="input-wrap no-icon"><input type="text" id="upCourse" name="course_code" placeholder="e.g. CS101" required></div>
-</div>
+<div class="field"><label for="upTitle">Title</label><div class="input-wrap no-icon"><input type="text" id="upTitle" placeholder="e.g. Computer Networks — Final 2024" required></div></div>
+<div class="field"><label for="upDesc">Description</label><div class="input-wrap no-icon"><textarea id="upDesc" placeholder="Short description"></textarea></div></div>
+<div class="field"><label for="upCategory">Category</label><div class="input-wrap no-icon"><select id="upCategory" required><option value="past_paper">Past paper</option><option value="slide">Slide</option><option value="ue_solved">UE solved</option></select></div></div>
+<div class="field"><label for="upCourse">Course Code</label><div class="input-wrap no-icon"><input type="text" id="upCourse" placeholder="e.g. CS101, ED101"></div></div>
+
 <div class="field">
 <label for="upCollege">College</label>
 <div class="input-wrap no-icon">
-<select id="upCollege" name="college" required>
-<option value="">Select College</option>
+<select id="upCollege">
+<option value="">Select college</option>
 <option value="COED">COED</option>
 <option value="COBE">COBE</option>
 <option value="COHSS">COHSS</option>
@@ -476,442 +520,98 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:#64748b}
 </select>
 </div>
 </div>
+
 <div class="field">
-<label for="upSemester">Semester</label>
-<div class="input-wrap no-icon">
-<select id="upSemester" name="semester" required>
-<option value="I">Semester I</option>
-<option value="II">Semester II</option>
-</select>
-</div>
-</div>
-</div>
-<div class="field">
-<label>Year</label>
-<input type="hidden" id="upYear" name="year" value="1st">
-<div class="tag-row" id="upYearGroup">
-<button type="button" class="tag-pill active" data-year="1st">1st</button>
+<label>Year (taggle)</label>
+<div class="tag-row" id="upYearTagRow">
+<button type="button" class="tag-pill active" data-year="">Not set</button>
+<button type="button" class="tag-pill" data-year="1st">1st</button>
 <button type="button" class="tag-pill" data-year="2nd">2nd</button>
 <button type="button" class="tag-pill" data-year="3rd">3rd</button>
 <button type="button" class="tag-pill" data-year="4th">4th</button>
 <button type="button" class="tag-pill" data-year="5th">5th</button>
 </div>
 </div>
-<div class="field"><label for="upDesc">Description</label><div class="input-wrap no-icon"><textarea id="upDesc" name="description"></textarea></div></div>
-<div class="field"><label for="upFile">File (PDF, DOC, PPT, Image — max 25MB)</label><div class="input-wrap no-icon"><input type="file" id="upFile" name="file" required></div></div>
-<div class="upload-progress" id="uploadProgressWrap" style="display:none;">
-<div class="upload-progress-bar-wrap"><div class="upload-progress-bar" id="uploadProgressBar"></div></div>
-<div class="upload-progress-text" id="uploadProgressText">0%</div>
+
+<div class="field">
+<label for="upSemester">Semester</label>
+<div class="input-wrap no-icon">
+<select id="upSemester">
+<option value="">Select semester</option>
+<option value="I">Semester I</option>
+<option value="II">Semester II</option>
+</select>
 </div>
-<button type="submit" class="login-btn" id="uploadBtn"><i class="fas fa-cloud-arrow-up"></i> Upload Material</button>
+</div>
+
+<div class="field">
+<label for="upFile">File (PDF, DOCX, PPTX, image — max 25MB)</label>
+<div class="input-wrap no-icon"><input type="file" id="upFile" required></div>
+<div id="uploadProgress" class="upload-progress" style="display:none;">
+<div class="upload-progress-bar-wrap"><div id="uploadProgressBar" class="upload-progress-bar"></div></div>
+<div id="uploadProgressText" class="upload-progress-text">Uploading... 0%</div>
+</div>
+</div>
+<button type="submit" class="login-btn" id="uploadBtn"><i class="fas fa-cloud-arrow-up"></i> Upload</button>
 </form>
+</div>
+<div class="card" style="margin-top:1.5rem;">
+<h3>🗂️ My uploads</h3>
+<div class="material-grid" id="myUploadsGrid"></div>
 </div>
 </section>
 
 <section class="view" id="view-admin">
-<div class="dash-header"><div><h2>🛡️ Admin Panel</h2><p>Simamia materials na watumiaji</p></div></div>
+<div class="dash-header">
+<div><h2>🛡️ Super Admin Panel</h2><p>Approve materials, manage admins, and oversee the system.</p></div>
+</div>
+<div class="stats-grid" id="adminStats"></div>
+<div class="dash-tabs">
+<button class="dash-tab active" data-admin-tab="pending">⏳ Pending approval</button>
+<button class="dash-tab" data-admin-tab="users">👥 Users</button>
+<button class="dash-tab" data-admin-tab="create">➕ Create admin</button>
+</div>
+<div id="admin-tab-pending">
+<div class="material-grid" id="pendingGrid"></div>
+</div>
+<div id="admin-tab-users" style="display:none;">
 <div class="card">
+<h3>👥 All users</h3>
 <div class="table-wrap">
 <table>
-<thead><tr><th>Title</th><th>Course</th><th>College</th><th>Year/Sem</th><th>Status</th><th>Action</th></tr></thead>
-<tbody id="adminTableBody"></tbody>
+<thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Active</th><th>Actions</th></tr></thead>
+<tbody id="usersTableBody"></tbody>
 </table>
 </div>
 </div>
+</div>
+<div id="admin-tab-create" style="display:none;">
+<div class="card" style="max-width:520px;">
+<h3>➕ Create admin account</h3>
+<form id="createAdminForm">
+<div class="field"><label for="caName">Full name</label><div class="input-wrap no-icon"><input type="text" id="caName" required></div></div>
+<div class="field"><label for="caEmail">Email</label><div class="input-wrap no-icon"><input type="email" id="caEmail" required></div></div>
+<div class="field"><label for="caPhone">Phone</label><div class="input-wrap no-icon"><input type="tel" id="caPhone"></div></div>
+<div class="field"><label for="caPassword">Password (8+ chars)</label><div class="input-wrap no-icon"><input type="password" id="caPassword" required></div></div>
+<button type="submit" class="login-btn" id="createAdminBtn"><i class="fas fa-user-shield"></i> Create admin</button>
+</form>
+</div>
+</div>
 </section>
-</main>
 </div>
 
 <footer class="footer">
-<div><i class="fas fa-fire"></i> <span class="credit">Zmotto · UDOM Study Hub</span></div>
-<div>Built for University of Dodoma students</div>
+<div><i class="fas fa-fire"></i> zmotto · your UDOM study companion</div>
+<div class="credit">created by Sir Mbasha</div>
 </footer>
+</div>
 
-<a href="https://wa.me/255747023209" target="_blank" rel="noopener" class="whatsapp-float" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+<a href="https://wa.me/255747023209" class="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
+<i class="fab fa-whatsapp"></i>
+</a>
+
 <div class="toast" id="toast"></div>
-
-<script>
-const state = {
-  user: null,
-  year: '',
-  materials: [],
-  announcements: []
-};
-
-const $ = (id) => document.getElementById(id);
-
-function showToast(msg, type = '') {
-  const t = $('toast');
-  t.textContent = msg;
-  t.className = 'toast show ' + type;
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => { t.className = 'toast'; }, 3200);
-}
-
-function hideSplash() {
-  const s = $('splash');
-  if (s) s.classList.add('hidden');
-}
-
-function setView(name) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  const target = $('view-' + name) || $('view-home');
-  target.classList.add('active');
-  closeSidebar();
-  if (name === 'browse') loadMaterials();
-  if (name === 'dashboard') loadDashboard();
-  if (name === 'announcements') loadAnnouncements();
-  if (name === 'admin') loadAdmin();
-}
-
-function openSidebar() {
-  $('sidebar').classList.add('active');
-  $('sidebarOverlay').classList.add('active');
-}
-function closeSidebar() {
-  $('sidebar').classList.remove('active');
-  $('sidebarOverlay').classList.remove('active');
-}
-
-async function api(url, opts = {}) {
-  const res = await fetch(url, { credentials: 'same-origin', ...opts });
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    return { success: false, message: 'Invalid server response' };
-  }
-}
-
-function updateAuthUI() {
-  const chip = $('userChip');
-  const logoutBtn = $('logoutBtn');
-  const annForm = $('announceFormCard');
-  if (state.user) {
-    chip.style.display = 'flex';
-    $('userName').textContent = state.user.full_name || state.user.email || 'User';
-    $('userRole').textContent = state.user.role || 'explorer';
-    logoutBtn.style.display = 'flex';
-    const isStaff = ['admin', 'super_admin'].includes(state.user.role);
-    if (annForm) annForm.style.display = isStaff ? 'block' : 'none';
-  } else {
-    chip.style.display = 'none';
-    logoutBtn.style.display = 'none';
-    if (annForm) annForm.style.display = 'none';
-  }
-}
-
-async function checkSession() {
-  try {
-    const data = await api('api/auth.php?action=me');
-    if (data.success && data.user) state.user = data.user;
-  } catch {}
-  updateAuthUI();
-}
-
-function renderMaterialCard(m, canManage = false) {
-  const meta = [
-    m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : '',
-    m.college ? `<span><i class="fas fa-building-columns"></i> ${escapeHtml(m.college)}</span>` : '',
-    m.year ? `<span>Year ${escapeHtml(String(m.year))}</span>` : '',
-    m.semester ? `<span>Sem ${escapeHtml(m.semester)}</span>` : '',
-    `<span><i class="fas fa-download"></i> ${Number(m.downloads || 0)}</span>`
-  ].filter(Boolean).join(' · ');
-
-  const actions = [
-    m.file_path ? `<a class="btn-sm primary" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener" onclick="countDownload(${Number(m.id)})"><i class="fas fa-download"></i> Open</a>` : '',
-    canManage && m.status === 'pending' ? `<button class="btn-sm success" type="button" onclick="reviewMaterial(${Number(m.id)},'approved')"><i class="fas fa-check"></i> Approve</button>` : '',
-    canManage ? `<button class="btn-sm danger" type="button" onclick="deleteMaterial(${Number(m.id)})"><i class="fas fa-trash"></i></button>` : ''
-  ].filter(Boolean).join('');
-
-  return `
-    <div class="material-card">
-      <div class="material-top">
-        <span class="badge ${escapeHtml(m.category || '')}">${escapeHtml((m.category || '').replace('_',' '))}</span>
-        <span class="badge status-${escapeHtml(m.status || 'pending')}">${escapeHtml(m.status || 'pending')}</span>
-      </div>
-      <h4>${escapeHtml(m.title || '')}</h4>
-      <div class="material-meta">${meta}</div>
-      ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
-      <div class="material-actions">${actions}</div>
-    </div>
-  `;
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-async function countDownload(id) {
-  try { await api(`api/materials.php?action=download&id=${id}`); } catch {}
-}
-
-async function loadMaterials() {
-  const params = new URLSearchParams({
-    action: 'list',
-    q: $('filterQ').value.trim(),
-    course: $('filterCourse').value.trim(),
-    college: $('filterCollege').value,
-    category: $('filterCategory').value,
-    semester: $('filterSemester').value,
-    year: state.year
-  });
-  const data = await api('api/materials.php?' + params.toString());
-  const grid = $('browseGrid');
-  if (!data.success) {
-    grid.innerHTML = `<div class="card"><p>${escapeHtml(data.message || 'Sign in to browse materials.')}</p></div>`;
-    return;
-  }
-  const items = data.materials || [];
-  grid.innerHTML = items.length
-    ? items.map(m => renderMaterialCard(m, false)).join('')
-    : '<div class="card"><p>Hakuna materials zilizolingana na chujio hili.</p></div>';
-}
-
-async function loadDashboard() {
-  const data = await api('api/materials.php?action=list');
-  const items = data.materials || [];
-  const approved = items.filter(i => i.status === 'approved').length;
-  const pending = items.filter(i => i.status === 'pending').length;
-  const downloads = items.reduce((sum, i) => sum + Number(i.downloads || 0), 0);
-  $('dashStats').innerHTML = `
-    <div class="stat-mini"><h4>${items.length}</h4><p>Total</p></div>
-    <div class="stat-mini"><h4>${approved}</h4><p>Approved</p></div>
-    <div class="stat-mini"><h4>${pending}</h4><p>Pending</p></div>
-    <div class="stat-mini"><h4>${downloads}</h4><p>Downloads</p></div>
-  `;
-  $('dashGrid').innerHTML = items.slice(0, 6).map(m => renderMaterialCard(m, false)).join('') || '<p>No materials yet.</p>';
-}
-
-async function loadAdmin() {
-  const data = await api('api/materials.php?action=list');
-  const tbody = $('adminTableBody');
-  const items = data.materials || [];
-  const pendingCount = items.filter(i => i.status === 'pending').length;
-  const badge = $('pendingBadge');
-  badge.textContent = pendingCount;
-  badge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
-
-  tbody.innerHTML = items.map(m => `
-    <tr>
-      <td>${escapeHtml(m.title)}</td>
-      <td>${escapeHtml(m.course_code || '-')}</td>
-      <td>${escapeHtml(m.college || '-')}</td>
-      <td>${escapeHtml(m.year || '-')} / ${escapeHtml(m.semester || '-')}</td>
-      <td><span class="badge status-${escapeHtml(m.status)}">${escapeHtml(m.status)}</span></td>
-      <td>
-        ${m.status === 'pending' ? `<button class="btn-sm success" type="button" onclick="reviewMaterial(${m.id},'approved')">Approve</button>` : ''}
-        <button class="btn-sm danger" type="button" onclick="deleteMaterial(${m.id})">Delete</button>
-      </td>
-    </tr>
-  `).join('') || '<tr><td colspan="6">No records</td></tr>';
-}
-
-async function reviewMaterial(id, status) {
-  const data = await api('api/admin.php?action=review_material', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, status })
-  });
-  showToast(data.message || 'Updated', data.success ? 'success' : 'error');
-  loadAdmin();
-}
-
-async function deleteMaterial(id) {
-  const data = await api('api/materials.php?action=delete', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id })
-  });
-  showToast(data.message || 'Deleted', data.success ? 'success' : 'error');
-  loadAdmin();
-  loadMaterials();
-}
-
-async function loadAnnouncements() {
-  const data = await api('api/announcements.php?action=list');
-  const list = $('announceList');
-  const items = data.announcements || [];
-  list.innerHTML = items.map(a => `
-    <div class="announce-card">
-      <h4>${escapeHtml(a.title)}</h4>
-      <div class="announce-meta"><span>${escapeHtml(a.author_name || 'Super Admin')}</span><span>${escapeHtml(a.created_at || '')}</span></div>
-      <div class="announce-body">${escapeHtml(a.message)}</div>
-    </div>
-  `).join('') || '<div class="card"><p>Hakuna matangazo kwa sasa.</p></div>';
-}
-
-document.addEventListener('DOMContentLoaded', async () => {
-  setTimeout(hideSplash, 1800);
-
-  $('menuToggle').addEventListener('click', openSidebar);
-  $('sidebarClose').addEventListener('click', closeSidebar);
-  $('sidebarOverlay').addEventListener('click', closeSidebar);
-  $('logoHome').addEventListener('click', () => setView('home'));
-  $('sidebarLogo').addEventListener('click', () => setView('home'));
-  $('heroJoin').addEventListener('click', () => setView('auth'));
-
-  document.querySelectorAll('[data-nav]').forEach(el => {
-    el.addEventListener('click', (e) => {
-      e.preventDefault();
-      setView(el.dataset.nav);
-    });
-  });
-
-  document.querySelectorAll('.auth-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.auth-pane').forEach(p => p.classList.remove('active'));
-      tab.classList.add('active');
-      $('pane-' + tab.dataset.tab).classList.add('active');
-    });
-  });
-
-  $('toggleLoginPassword').addEventListener('click', () => {
-    const inp = $('password');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-  });
-
-  $('loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const data = await api('api/auth.php?action=login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: $('email').value.trim(), password: $('password').value })
-    });
-    if (data.success) {
-      state.user = data.user;
-      updateAuthUI();
-      showToast('Karibu tena!', 'success');
-      setView('dashboard');
-    } else {
-      showToast(data.message || 'Login failed', 'error');
-    }
-  });
-
-  $('registerForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const data = await api('api/auth.php?action=register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        full_name: $('regName').value.trim(),
-        email: $('regEmail').value.trim(),
-        password: $('regPassword').value
-      })
-    });
-    showToast(data.message || 'Done', data.success ? 'success' : 'error');
-    if (data.success) setView('dashboard');
-  });
-
-  $('logoutBtn').addEventListener('click', async () => {
-    await api('api/auth.php?action=logout');
-    state.user = null;
-    updateAuthUI();
-    showToast('Umetoka kwenye akaunti');
-    setView('home');
-  });
-
-  $('phoneBtn').addEventListener('click', () => $('phonePanel').classList.toggle('active'));
-  $('sendOtpBtn').addEventListener('click', async () => {
-    const data = await api('api/auth.php?action=send_otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: $('phoneInput').value.trim() })
-    });
-    showToast(data.message || 'OTP sent', data.success ? 'success' : 'error');
-    if (data.success) {
-      $('phoneStep2').style.display = 'block';
-      if (data.dev_otp) {
-        $('otpHint').style.display = 'block';
-        $('otpHint').textContent = 'DEV OTP: ' + data.dev_otp;
-      }
-    }
-  });
-  $('verifyOtpBtn').addEventListener('click', async () => {
-    const data = await api('api/auth.php?action=verify_otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: $('phoneInput').value.trim(), otp: $('otpInput').value.trim() })
-    });
-    if (data.success) {
-      state.user = data.user;
-      updateAuthUI();
-      showToast('Verified!', 'success');
-      setView('dashboard');
-    } else {
-      showToast(data.message || 'Invalid OTP', 'error');
-    }
-  });
-
-  ['filterQ', 'filterCourse', 'filterCollege', 'filterCategory', 'filterSemester'].forEach(id => {
-    $(id).addEventListener('input', loadMaterials);
-    $(id).addEventListener('change', loadMaterials);
-  });
-
-  $('filterYearGroup').querySelectorAll('.tag-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      $('filterYearGroup').querySelectorAll('.tag-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.year = btn.dataset.year;
-      loadMaterials();
-    });
-  });
-
-  $('upYearGroup').querySelectorAll('.tag-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      $('upYearGroup').querySelectorAll('.tag-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      $('upYear').value = btn.dataset.year;
-    });
-  });
-
-  $('uploadForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const fd = new FormData($('uploadForm'));
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', 'api/materials.php?action=upload');
-    $('uploadProgressWrap').style.display = 'block';
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable) {
-        const pct = Math.round((ev.loaded / ev.total) * 100);
-        $('uploadProgressBar').style.width = pct + '%';
-        $('uploadProgressText').textContent = pct + '%';
-      }
-    };
-    xhr.onload = () => {
-      try {
-        const res = JSON.parse(xhr.responseText);
-        showToast(res.message || 'Done', res.success ? 'success' : 'error');
-        if (res.success) {
-          $('uploadForm').reset();
-          $('upYear').value = '1st';
-          setView('browse');
-        }
-      } catch {
-        showToast('Upload error', 'error');
-      }
-    };
-    xhr.send(fd);
-  });
-
-  $('announceForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const data = await api('api/announcements.php?action=create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: $('annTitle').value.trim(), message: $('annMessage').value.trim() })
-    });
-    showToast(data.message || 'Published', data.success ? 'announce' : 'error');
-    if (data.success) {
-      $('announceForm').reset();
-      loadAnnouncements();
-    }
-  });
-
-  await checkSession();
-  hideSplash();
-});
-</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="assets/app.js?v=2030"></script>
 </body>
 </html>
