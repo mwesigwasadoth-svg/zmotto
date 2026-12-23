@@ -395,4 +395,223 @@ td{color:#1e293b}
 <div class="field" id="phoneStep2" style="display:none;">
 <label for="otpInput">Enter 6-digit OTP</label>
 <div class="input-wrap"><i class="fas fa-key"></i><input type="text" id="otpInput" name="otp" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" class="otp-input" placeholder="------" required></div>
-<button type="button
+<button type="button" class="login-btn" id="verifyOtpBtn" style="margin-top:.8rem;"><i class="fas fa-check-circle"></i> Verify & Continue</button>
+<div class="resend-row">
+<span>Hukupata OTP?</span>
+<button type="button" class="resend-btn" id="resendOtpBtn" disabled><i class="fas fa-rotate-right"></i> Resend OTP</button>
+</div>
+</div>
+</div>
+<p class="signup-note">New to Zmotto? <a id="gotoRegister">Create an account</a></p>
+</div>
+
+<div class="auth-pane" id="pane-register">
+<div class="login-header">
+<div class="login-badge"><i class="fas fa-user-plus"></i> Join Zmotto</div>
+<h2>Create account</h2>
+<p>Start as an Explorer — browse all approved materials</p>
+</div>
+<form id="registerForm" autocomplete="off">
+<div class="field"><label for="regName">Full name</label><div class="input-wrap"><i class="fas fa-user"></i><input type="text" id="regName" placeholder="e.g. Sir Mbasha" required></div></div>
+<div class="field"><label for="regEmail">Email address</label><div class="input-wrap"><i class="fas fa-envelope"></i><input type="email" id="regEmail" placeholder="you@example.com" required></div></div>
+<div class="field"><label for="regPhone">Phone number</label><div class="input-wrap"><i class="fas fa-phone"></i><input type="tel" id="regPhone" placeholder="0747 023 209"></div></div>
+<div class="field">
+<label for="regPassword">Password</label>
+<div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="regPassword" placeholder="Minimum 8 characters" required style="padding-right:2.8rem;"><button type="button" class="eye-toggle" id="toggleRegPassword" aria-label="Show password"><i class="fas fa-eye"></i></button></div>
+<div class="strength"><div class="strength-bar" id="strengthBar"></div></div>
+<div class="strength-text" id="strengthText">Use 8+ chars, letters & numbers</div>
+</div>
+<div class="field"><label for="regConfirm">Confirm password</label><div class="input-wrap"><i class="fas fa-lock-open"></i><input type="password" id="regConfirm" placeholder="Re-enter password" required style="padding-right:2.8rem;"><button type="button" class="eye-toggle" id="toggleRegConfirm" aria-label="Show password"><i class="fas fa-eye"></i></button></div></div>
+<label class="terms"><input type="checkbox" id="regTerms" required><span>I agree to the Terms of Service and Privacy Policy.</span></label>
+<button type="submit" class="login-btn" id="registerBtn"><i class="fas fa-user-plus"></i> Create account</button>
+</form>
+<p class="signup-note">Already have an account? <a id="gotoLogin">Sign in</a></p>
+</div>
+</div>
+</section>
+
+<section class="view" id="view-dashboard">
+<div class="dash-header">
+<div><h2>📊 My Dashboard</h2><p>Takwimu za materials zako na hali ya approval</p></div>
+</div>
+<div class="stats-grid" id="dashStats"></div>
+<div class="card">
+<h3>📌 Recent uploads</h3>
+<div class="material-grid" id="dashRecent"></div>
+</div>
+</section>
+
+<section class="view" id="view-browse">
+<div class="dash-header">
+<div><h2>📚 Explore materials</h2><p>Past papers, slides, and solved UE — searchable and filterable by college, year & semester.</p></div>
+</div>
+
+<div class="filter-bar">
+<div class="input-wrap"><i class="fas fa-search"></i><input type="text" id="filterQ" placeholder="Search title, course, description..."></div>
+<div class="input-wrap no-icon">
+<select id="filterCategory">
+<option value="">All Categories</option>
+<option value="past_paper">Past papers</option>
+<option value="slide">Slides</option>
+<option value="ue_solved">UE solved</option>
+</select>
+</div>
+<div class="input-wrap"><i class="fas fa-book"></i><input type="text" id="filterCourse" placeholder="Course Code (e.g. CS101)"></div>
+<div class="input-wrap no-icon">
+<select id="filterCollege">
+<option value="">All Colleges</option>
+<option value="COED">COED</option>
+<option value="COBE">COBE</option>
+<option value="COHSS">COHSS</option>
+<option value="CNMS">CNMS</option>
+<option value="COESE">COESE</option>
+<option value="SONPH">SONPH</option>
+<option value="CIVE">CIVE</option>
+</select>
+</div>
+<div class="input-wrap no-icon">
+<select id="filterSemester">
+<option value="">All Semesters</option>
+<option value="I">Semester I</option>
+<option value="II">Semester II</option>
+</select>
+</div>
+<button class="login-btn" id="filterBtn" style="width:auto;padding:.75rem 1.4rem;"><i class="fas fa-filter"></i> Filter</button>
+</div>
+
+<div class="card" style="margin-bottom:1.4rem;padding:1rem 1.2rem;">
+<div style="font-size:.78rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;">Year (taggle filter)</div>
+<div class="tag-row" id="yearTagRow">
+<button type="button" class="tag-pill active" data-year="">All</button>
+<button type="button" class="tag-pill" data-year="1st">1st</button>
+<button type="button" class="tag-pill" data-year="2nd">2nd</button>
+<button type="button" class="tag-pill" data-year="3rd">3rd</button>
+<button type="button" class="tag-pill" data-year="4th">4th</button>
+<button type="button" class="tag-pill" data-year="5th">5th</button>
+</div>
+</div>
+
+<div class="material-grid" id="browseGrid"></div>
+</section>
+
+<section class="view" id="view-upload">
+<div class="dash-header">
+<div><h2>📤 Upload material</h2><p>Upload past papers, slides, or solved UE. New uploads auto-approve after 2 minutes if not reviewed.</p></div>
+</div>
+<div class="card" style="max-width:720px;">
+<form id="uploadForm" enctype="multipart/form-data">
+<div class="field"><label for="upTitle">Title</label><div class="input-wrap no-icon"><input type="text" id="upTitle" placeholder="e.g. Computer Networks — Final 2024" required></div></div>
+<div class="field"><label for="upDesc">Description</label><div class="input-wrap no-icon"><textarea id="upDesc" placeholder="Short description"></textarea></div></div>
+<div class="field"><label for="upCategory">Category</label><div class="input-wrap no-icon"><select id="upCategory" required><option value="past_paper">Past paper</option><option value="slide">Slide</option><option value="ue_solved">UE solved</option></select></div></div>
+<div class="field"><label for="upCourse">Course Code</label><div class="input-wrap no-icon"><input type="text" id="upCourse" placeholder="e.g. CS101, ED101"></div></div>
+
+<div class="field">
+<label for="upCollege">College</label>
+<div class="input-wrap no-icon">
+<select id="upCollege">
+<option value="">Select college</option>
+<option value="COED">COED</option>
+<option value="COBE">COBE</option>
+<option value="COHSS">COHSS</option>
+<option value="CNMS">CNMS</option>
+<option value="COESE">COESE</option>
+<option value="SONPH">SONPH</option>
+<option value="CIVE">CIVE</option>
+</select>
+</div>
+</div>
+
+<div class="field">
+<label>Year (taggle)</label>
+<div class="tag-row" id="upYearTagRow">
+<button type="button" class="tag-pill active" data-year="">Not set</button>
+<button type="button" class="tag-pill" data-year="1st">1st</button>
+<button type="button" class="tag-pill" data-year="2nd">2nd</button>
+<button type="button" class="tag-pill" data-year="3rd">3rd</button>
+<button type="button" class="tag-pill" data-year="4th">4th</button>
+<button type="button" class="tag-pill" data-year="5th">5th</button>
+</div>
+</div>
+
+<div class="field">
+<label for="upSemester">Semester</label>
+<div class="input-wrap no-icon">
+<select id="upSemester">
+<option value="">Select semester</option>
+<option value="I">Semester I</option>
+<option value="II">Semester II</option>
+</select>
+</div>
+</div>
+
+<div class="field">
+<label for="upFile">File (PDF, DOCX, PPTX, image — max 25MB)</label>
+<div class="input-wrap no-icon"><input type="file" id="upFile" required></div>
+<div id="uploadProgress" class="upload-progress" style="display:none;">
+<div class="upload-progress-bar-wrap"><div id="uploadProgressBar" class="upload-progress-bar"></div></div>
+<div id="uploadProgressText" class="upload-progress-text">Uploading... 0%</div>
+</div>
+</div>
+<button type="submit" class="login-btn" id="uploadBtn"><i class="fas fa-cloud-arrow-up"></i> Upload</button>
+</form>
+</div>
+<div class="card" style="margin-top:1.5rem;">
+<h3>🗂️ My uploads</h3>
+<div class="material-grid" id="myUploadsGrid"></div>
+</div>
+</section>
+
+<section class="view" id="view-admin">
+<div class="dash-header">
+<div><h2>🛡️ Super Admin Panel</h2><p>Approve materials, manage admins, and oversee the system.</p></div>
+</div>
+<div class="stats-grid" id="adminStats"></div>
+<div class="dash-tabs">
+<button class="dash-tab active" data-admin-tab="pending">⏳ Pending approval</button>
+<button class="dash-tab" data-admin-tab="users">👥 Users</button>
+<button class="dash-tab" data-admin-tab="create">➕ Create admin</button>
+</div>
+<div id="admin-tab-pending">
+<div class="material-grid" id="pendingGrid"></div>
+</div>
+<div id="admin-tab-users" style="display:none;">
+<div class="card">
+<h3>👥 All users</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Active</th><th>Actions</th></tr></thead>
+<tbody id="usersTableBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="admin-tab-create" style="display:none;">
+<div class="card" style="max-width:520px;">
+<h3>➕ Create admin account</h3>
+<form id="createAdminForm">
+<div class="field"><label for="caName">Full name</label><div class="input-wrap no-icon"><input type="text" id="caName" required></div></div>
+<div class="field"><label for="caEmail">Email</label><div class="input-wrap no-icon"><input type="email" id="caEmail" required></div></div>
+<div class="field"><label for="caPhone">Phone</label><div class="input-wrap no-icon"><input type="tel" id="caPhone"></div></div>
+<div class="field"><label for="caPassword">Password (8+ chars)</label><div class="input-wrap no-icon"><input type="password" id="caPassword" required></div></div>
+<button type="submit" class="login-btn" id="createAdminBtn"><i class="fas fa-user-shield"></i> Create admin</button>
+</form>
+</div>
+</div>
+</section>
+</div>
+
+<footer class="footer">
+<div><i class="fas fa-fire"></i> zmotto · your UDOM study companion</div>
+<div class="credit">created by Sir Mbasha</div>
+</footer>
+</div>
+
+<a href="https://wa.me/255747023209" class="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
+<i class="fab fa-whatsapp"></i>
+</a>
+
+<div class="toast" id="toast"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="assets/app.js?v=2030"></script>
+</body>
+</html>
