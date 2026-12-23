@@ -13,9 +13,24 @@
   let cachedAnnouncements = [];
   let selectedBrowseYear = '';
   let selectedUploadYear = '';
+  let splashHidden = false;
 
   function $(sel, root = document) { return root.querySelector(sel); }
   function $all(sel, root = document) { return Array.from(root.querySelectorAll(sel)); }
+
+  function hideSplash() {
+    if (splashHidden) return;
+    splashHidden = true;
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+    splash.classList.add('hidden');
+    splash.style.display = 'none';
+    splash.style.pointerEvents = 'none';
+  }
+
+  // Hakikisha splash haigandi hata kama asset/API inachelewa
+  setTimeout(hideSplash, 1800);
+  window.addEventListener('load', () => setTimeout(hideSplash, 500));
 
   function showToast(message, type = '') {
     const toast = $('#toast');
@@ -52,7 +67,7 @@
 
   function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
   }
 
@@ -61,16 +76,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function hideSplash() {
-    const splash = document.getElementById('splash');
-    if (splash) splash.classList.add('hidden');
-  }
-
-  window.addEventListener('load', () => {
-    setTimeout(hideSplash, 800);
-  });
-  setTimeout(hideSplash, 3000);
-
+  // Sidebar
   const menuToggle = $('#menuToggle');
   const sidebar = $('#sidebar');
   const sidebarOverlay = $('#sidebarOverlay');
@@ -78,26 +84,27 @@
   const sidebarLogo = $('#sidebarLogo');
 
   function openSidebar() {
-    sidebar.classList.add('active');
-    sidebarOverlay.classList.add('active');
+    sidebar?.classList.add('active');
+    sidebarOverlay?.classList.add('active');
   }
   function closeSidebar() {
-    sidebar.classList.remove('active');
-    sidebarOverlay.classList.remove('active');
+    sidebar?.classList.remove('active');
+    sidebarOverlay?.classList.remove('active');
   }
 
-  if (menuToggle) {
-    menuToggle.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (sidebar.classList.contains('active')) closeSidebar(); else openSidebar();
-    });
-  }
+  menuToggle?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (sidebar?.classList.contains('active')) closeSidebar();
+    else openSidebar();
+  });
 
-  if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
-  if (sidebarClose) sidebarClose.addEventListener('click', closeSidebar);
-  if (sidebarLogo) sidebarLogo.addEventListener('click', () => { closeSidebar(); showView('home'); });
+  sidebarOverlay?.addEventListener('click', closeSidebar);
+  sidebarClose?.addEventListener('click', closeSidebar);
+  sidebarLogo?.addEventListener('click', () => { closeSidebar(); showView('home'); });
+  $('#logoHome')?.addEventListener('click', () => showView('home'));
 
+  // Navigation
   document.addEventListener('click', function (e) {
     const navEl = e.target.closest('[data-nav]');
     if (!navEl) return;
@@ -106,8 +113,12 @@
     closeSidebar();
 
     if (target === 'home') { showView('home'); return; }
-    if (target === 'gallery') { showView('home'); setTimeout(() => { const g = $('#gallery'); if (g) g.scrollIntoView({ behavior: 'smooth' }); }, 150); return; }
-    if (target === 'auth')  {
+    if (target === 'gallery') {
+      showView('home');
+      setTimeout(() => $('#gallery')?.scrollIntoView({ behavior: 'smooth' }), 150);
+      return;
+    }
+    if (target === 'auth') {
       if (currentUser) { showToast('You are already signed in', 'success'); showView('browse'); loadBrowse(); return; }
       showView('auth'); return;
     }
@@ -120,13 +131,13 @@
       showView('announcements'); loadAnnouncements(); return;
     }
     if (target === 'dashboard') {
-      if (!currentUser || !['admin','super_admin'].includes(currentUser.role)) {
+      if (!currentUser || !['admin', 'super_admin'].includes(currentUser.role)) {
         showToast('Admin or super admin only', 'error'); return;
       }
       showView('dashboard'); loadDashboard(); return;
     }
     if (target === 'upload') {
-      if (!currentUser || !['admin','super_admin'].includes(currentUser.role)) {
+      if (!currentUser || !['admin', 'super_admin'].includes(currentUser.role)) {
         showToast('Admin or super admin only', 'error'); return;
       }
       showView('upload'); loadMyUploads(); return;
@@ -139,23 +150,18 @@
     }
   });
 
-  const logoHome = $('#logoHome');
-  if (logoHome) logoHome.addEventListener('click', () => showView('home'));
-
+  // Auth tabs
   $all('.auth-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       const which = tab.dataset.tab;
       $all('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === which));
-      $('#pane-login').classList.toggle('active', which === 'login');
-      $('#pane-register').classList.toggle('active', which === 'register');
+      $('#pane-login')?.classList.toggle('active', which === 'login');
+      $('#pane-register')?.classList.toggle('active', which === 'register');
     });
   });
-  const gotoRegister = $('#gotoRegister');
-  const gotoLogin = $('#gotoLogin');
-  const heroJoin = $('#heroJoin');
-  if (gotoRegister) gotoRegister.addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[1]?.click(); });
-  if (gotoLogin) gotoLogin.addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[0]?.click(); });
-  if (heroJoin) heroJoin.addEventListener('click', () => { showView('auth'); $all('.auth-tab')[1]?.click(); });
+  $('#gotoRegister')?.addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[1]?.click(); });
+  $('#gotoLogin')?.addEventListener('click', (e) => { e.preventDefault(); $all('.auth-tab')[0]?.click(); });
+  $('#heroJoin')?.addEventListener('click', () => { showView('auth'); $all('.auth-tab')[1]?.click(); });
 
   function bindEyeToggle(buttonId, inputId) {
     const btn = document.getElementById(buttonId);
@@ -175,127 +181,118 @@
   bindEyeToggle('toggleRegPassword', 'regPassword');
   bindEyeToggle('toggleRegConfirm', 'regConfirm');
 
+  // Year pills
   const yearTagRow = document.getElementById('yearTagRow');
-  if (yearTagRow) {
-    yearTagRow.addEventListener('click', e => {
-      const pill = e.target.closest('.tag-pill');
-      if (!pill) return;
-      $all('.tag-pill', yearTagRow).forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      selectedBrowseYear = pill.dataset.year || '';
-      loadBrowse();
-    });
-  }
+  yearTagRow?.addEventListener('click', e => {
+    const pill = e.target.closest('.tag-pill');
+    if (!pill) return;
+    $all('.tag-pill', yearTagRow).forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedBrowseYear = pill.dataset.year || '';
+    loadBrowse();
+  });
 
   const upYearTagRow = document.getElementById('upYearTagRow');
-  if (upYearTagRow) {
-    upYearTagRow.addEventListener('click', e => {
-      const pill = e.target.closest('.tag-pill');
-      if (!pill) return;
-      $all('.tag-pill', upYearTagRow).forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      selectedUploadYear = pill.dataset.year || '';
-    });
-  }
+  upYearTagRow?.addEventListener('click', e => {
+    const pill = e.target.closest('.tag-pill');
+    if (!pill) return;
+    $all('.tag-pill', upYearTagRow).forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    selectedUploadYear = pill.dataset.year || '';
+  });
 
-  const loginForm = $('#loginForm');
-  if (loginForm) {
-    loginForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const email = $('#email').value.trim();
-      const password = $('#password').value;
-      if (!email || !password) { showToast('Fill in all fields', 'error'); return; }
+  // Login
+  $('#loginForm')?.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const email = $('#email').value.trim();
+    const password = $('#password').value;
+    if (!email || !password) { showToast('Fill in all fields', 'error'); return; }
 
-      const btn = $('#loginBtn');
-      const original = btn.innerHTML;
-      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Signing in...';
-      btn.disabled = true;
+    const btn = $('#loginBtn');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Signing in...';
+    btn.disabled = true;
 
-      try {
-        const data = await apiPostJson(AUTH_API + '?action=login', { email, password });
-        if (data.success) {
-          currentUser = data.user;
-          updateUserChip();
-          showToast(`Welcome, ${data.user.full_name}!`, 'success');
-          setTimeout(() => {
-            btn.innerHTML = original; btn.disabled = false;
-            showView('browse'); loadBrowse();
-            checkAnnouncements();
-          }, 900);
-        } else {
-          showToast(data.message || 'Login failed', 'error');
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=login', { email, password });
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+        showToast(`Welcome, ${data.user.full_name}!`, 'success');
+        setTimeout(() => {
           btn.innerHTML = original; btn.disabled = false;
-        }
-      } catch (err) {
-        showToast('Network error', 'error');
+          showView('browse'); loadBrowse(); checkAnnouncements();
+        }, 700);
+      } else {
+        showToast(data.message || 'Login failed', 'error');
         btn.innerHTML = original; btn.disabled = false;
       }
-    });
-  }
+    } catch (err) {
+      showToast('Network error', 'error');
+      btn.innerHTML = original; btn.disabled = false;
+    }
+  });
 
+  // Register
   const regPassword = $('#regPassword');
-  if (regPassword) {
-    regPassword.addEventListener('input', function () {
-      const val = regPassword.value; let score = 0;
-      if (val.length >= 8) score++;
-      if (/[A-Z]/.test(val)) score++;
-      if (/[0-9]/.test(val)) score++;
-      if (/[^A-Za-z0-9]/.test(val)) score++;
-      const bar = $('#strengthBar'), text = $('#strengthText');
-      if (!bar || !text) return;
-      bar.style.width = (score / 4) * 100 + '%';
-      if (!val) { bar.style.background = 'transparent'; text.textContent = 'Use 8+ chars, letters & numbers'; text.style.color = '#64748b'; }
-      else if (score <= 1) { bar.style.background = '#ef4444'; text.textContent = 'Weak password'; text.style.color = '#ef4444'; }
-      else if (score === 2) { bar.style.background = '#f59e0b'; text.textContent = 'Fair password'; text.style.color = '#d97706'; }
-      else if (score === 3) { bar.style.background = '#22c55e'; text.textContent = 'Good password'; text.style.color = '#15803d'; }
-      else { bar.style.background = '#16a34a'; text.textContent = 'Strong password'; text.style.color = '#15803d'; }
-    });
-  }
+  regPassword?.addEventListener('input', function () {
+    const val = regPassword.value;
+    let score = 0;
+    if (val.length >= 8) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const bar = $('#strengthBar'), text = $('#strengthText');
+    if (!bar || !text) return;
+    bar.style.width = (score / 4) * 100 + '%';
+    if (!val) { bar.style.background = 'transparent'; text.textContent = 'Use 8+ chars, letters & numbers'; text.style.color = '#64748b'; }
+    else if (score <= 1) { bar.style.background = '#ef4444'; text.textContent = 'Weak password'; text.style.color = '#ef4444'; }
+    else if (score === 2) { bar.style.background = '#f59e0b'; text.textContent = 'Fair password'; text.style.color = '#d97706'; }
+    else if (score === 3) { bar.style.background = '#22c55e'; text.textContent = 'Good password'; text.style.color = '#15803d'; }
+    else { bar.style.background = '#16a34a'; text.textContent = 'Strong password'; text.style.color = '#15803d'; }
+  });
 
-  const registerForm = $('#registerForm');
-  if (registerForm) {
-    registerForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const full_name = $('#regName').value.trim();
-      const email = $('#regEmail').value.trim();
-      const phone = $('#regPhone').value.trim();
-      const password = regPassword.value;
-      const confirm_password = $('#regConfirm').value;
+  $('#registerForm')?.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const full_name = $('#regName').value.trim();
+    const email = $('#regEmail').value.trim();
+    const phone = $('#regPhone').value.trim();
+    const password = regPassword.value;
+    const confirm_password = $('#regConfirm').value;
 
-      if (full_name.length < 3) { showToast('Full name must be 3+ chars', 'error'); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Valid email required', 'error'); return; }
-      if (password.length < 8) { showToast('Password must be 8+ chars', 'error'); return; }
-      if (password !== confirm_password) { showToast('Passwords do not match', 'error'); return; }
+    if (full_name.length < 3) { showToast('Full name must be 3+ chars', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Valid email required', 'error'); return; }
+    if (password.length < 8) { showToast('Password must be 8+ chars', 'error'); return; }
+    if (password !== confirm_password) { showToast('Passwords do not match', 'error'); return; }
 
-      const btn = $('#registerBtn');
-      const original = btn.innerHTML;
-      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating...';
-      btn.disabled = true;
+    const btn = $('#registerBtn');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating...';
+    btn.disabled = true;
 
-      try {
-        const data = await apiPostJson(AUTH_API + '?action=register', { full_name, email, phone, password, confirm_password });
-        if (data.success) {
-          currentUser = data.user;
-          updateUserChip();
-          showToast(`Welcome to Zmotto, ${data.user.full_name}!`, 'success');
-          registerForm.reset();
-          $('#strengthBar').style.width = '0%';
-          setTimeout(() => {
-            btn.innerHTML = original; btn.disabled = false;
-            showView('browse'); loadBrowse();
-            checkAnnouncements();
-          }, 900);
-        } else {
-          showToast(data.message || 'Registration failed', 'error');
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=register', { full_name, email, phone, password, confirm_password });
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+        showToast(`Welcome to Zmotto, ${data.user.full_name}!`, 'success');
+        $('#registerForm').reset();
+        if ($('#strengthBar')) $('#strengthBar').style.width = '0%';
+        setTimeout(() => {
           btn.innerHTML = original; btn.disabled = false;
-        }
-      } catch (err) {
-        showToast('Network error', 'error');
+          showView('browse'); loadBrowse(); checkAnnouncements();
+        }, 700);
+      } else {
+        showToast(data.message || 'Registration failed', 'error');
         btn.innerHTML = original; btn.disabled = false;
       }
-    });
-  }
+    } catch (err) {
+      showToast('Network error', 'error');
+      btn.innerHTML = original; btn.disabled = false;
+    }
+  });
 
+  // Phone OTP
   const phoneBtn = $('#phoneBtn'), phonePanel = $('#phonePanel');
   const phoneStep1 = $('#phoneStep1'), phoneStep2 = $('#phoneStep2');
   const sendOtpBtn = $('#sendOtpBtn'), verifyOtpBtn = $('#verifyOtpBtn');
@@ -303,25 +300,20 @@
   const otpHint = $('#otpHint'), phoneInput = $('#phoneInput'), otpInput = $('#otpInput');
 
   if (otpInput) {
-    otpInput.addEventListener('input', function () {
-      this.value = this.value.replace(/\D+/g, '').slice(0, 6);
-    });
+    otpInput.addEventListener('input', function () { this.value = this.value.replace(/\D+/g, '').slice(0, 6); });
     otpInput.addEventListener('paste', function (e) {
       e.preventDefault();
       const pasted = (e.clipboardData || window.clipboardData).getData('text');
-      const digits = pasted.replace(/\D+/g, '').slice(0, 6);
-      this.value = digits;
+      this.value = pasted.replace(/\D+/g, '').slice(0, 6);
     });
   }
 
-  if (phoneBtn) {
-    phoneBtn.addEventListener('click', () => {
-      phonePanel.classList.toggle('active');
-      phoneStep1.style.display = 'block';
-      phoneStep2.style.display = 'none';
-      otpHint.style.display = 'none';
-    });
-  }
+  phoneBtn?.addEventListener('click', () => {
+    phonePanel?.classList.toggle('active');
+    if (phoneStep1) phoneStep1.style.display = 'block';
+    if (phoneStep2) phoneStep2.style.display = 'none';
+    if (otpHint) otpHint.style.display = 'none';
+  });
 
   function startResendCountdown() {
     if (!resendOtpBtn) return;
@@ -341,92 +333,70 @@
     }, 1000);
   }
 
-  if (sendOtpBtn) {
-    sendOtpBtn.addEventListener('click', async () => {
-      const phone = phoneInput.value.trim();
-      if (!phone) { showToast('Enter phone number', 'error'); return; }
-      sendOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Sending...';
-      sendOtpBtn.disabled = true;
-      try {
-        const data = await apiPostJson(AUTH_API + '?action=phone_request', { phone });
-        if (data.success) {
-          showToast('OTP sent!', 'success');
-          if (data.otp_hint) {
-            otpHint.style.display = 'block';
-            otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
-          }
-          phoneStep1.style.display = 'none';
-          phoneStep2.style.display = 'block';
-          otpInput.focus();
-          startResendCountdown();
-        } else showToast(data.message || 'Failed', 'error');
-      } catch (err) { showToast('Network error', 'error'); }
-      sendOtpBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send OTP';
-      sendOtpBtn.disabled = false;
-    });
-  }
-
-  if (resendOtpBtn) {
-    resendOtpBtn.addEventListener('click', async () => {
-      const phone = phoneInput.value.trim();
-      if (!phone) { showToast('Enter phone number', 'error'); return; }
-      resendOtpBtn.disabled = true;
-      resendOtpBtn.textContent = 'Sending...';
-      try {
-        const data = await apiPostJson(AUTH_API + '?action=phone_resend', { phone });
-        if (data.success) {
-          showToast('New OTP sent!', 'success');
-          if (data.otp_hint) {
-            otpHint.style.display = 'block';
-            otpHint.textContent = 'Your OTP is: ' + data.otp_hint;
-          }
-          otpInput.value = '';
-          otpInput.focus();
-          startResendCountdown();
-        } else {
-          showToast(data.message || 'Resend failed', 'error');
-          startResendCountdown();
-        }
-      } catch (err) {
-        showToast('Network error', 'error');
+  sendOtpBtn?.addEventListener('click', async () => {
+    const phone = phoneInput.value.trim();
+    if (!phone) { showToast('Enter phone number', 'error'); return; }
+    const original = sendOtpBtn.innerHTML;
+    sendOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Sending...';
+    sendOtpBtn.disabled = true;
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=phone_request', { phone });
+      if (data.success) {
+        showToast('OTP sent!', 'success');
+        if (data.otp_hint && otpHint) { otpHint.style.display = 'block'; otpHint.textContent = 'Your OTP is: ' + data.otp_hint; }
+        if (phoneStep1) phoneStep1.style.display = 'none';
+        if (phoneStep2) phoneStep2.style.display = 'block';
+        otpInput?.focus();
         startResendCountdown();
-      }
-    });
-  }
+      } else showToast(data.message || 'Failed', 'error');
+    } catch (err) { showToast('Network error', 'error'); }
+    sendOtpBtn.innerHTML = original; sendOtpBtn.disabled = false;
+  });
 
-  if (verifyOtpBtn) {
-    verifyOtpBtn.addEventListener('click', async () => {
-      const phone = phoneInput.value.trim();
-      const code = otpInput.value.trim();
-      if (code.length !== 6) { showToast('Enter 6-digit OTP', 'error'); return; }
-      verifyOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Verifying...';
-      verifyOtpBtn.disabled = true;
-      try {
-        const data = await apiPostJson(AUTH_API + '?action=phone_verify', { phone, code });
-        if (data.success) {
-          currentUser = data.user;
-          updateUserChip();
-          showToast(`Welcome, ${data.user.full_name}!`, 'success');
-          clearInterval(resendTimer);
-          setTimeout(() => {
-            verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
-            verifyOtpBtn.disabled = false;
-            showView('browse'); loadBrowse();
-            checkAnnouncements();
-          }, 900);
-        } else {
-          showToast(data.message || 'Invalid OTP', 'error');
-          verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
-          verifyOtpBtn.disabled = false;
-        }
-      } catch (err) {
-        showToast('Network error', 'error');
-        verifyOtpBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
-        verifyOtpBtn.disabled = false;
-      }
-    });
-  }
+  resendOtpBtn?.addEventListener('click', async () => {
+    const phone = phoneInput.value.trim();
+    if (!phone) { showToast('Enter phone number', 'error'); return; }
+    resendOtpBtn.disabled = true; resendOtpBtn.textContent = 'Sending...';
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=phone_resend', { phone });
+      if (data.success) {
+        showToast('New OTP sent!', 'success');
+        if (data.otp_hint && otpHint) { otpHint.style.display = 'block'; otpHint.textContent = 'Your OTP is: ' + data.otp_hint; }
+        if (otpInput) { otpInput.value = ''; otpInput.focus(); }
+      } else showToast(data.message || 'Resend failed', 'error');
+    } catch (err) { showToast('Network error', 'error'); }
+    startResendCountdown();
+  });
 
+  verifyOtpBtn?.addEventListener('click', async () => {
+    const phone = phoneInput.value.trim();
+    const code = otpInput.value.trim();
+    if (code.length !== 6) { showToast('Enter 6-digit OTP', 'error'); return; }
+    const original = verifyOtpBtn.innerHTML;
+    verifyOtpBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Verifying...';
+    verifyOtpBtn.disabled = true;
+    try {
+      const data = await apiPostJson(AUTH_API + '?action=phone_verify', { phone, code });
+      if (data.success) {
+        currentUser = data.user;
+        updateUserChip();
+        showToast(`Welcome, ${data.user.full_name}!`, 'success');
+        clearInterval(resendTimer);
+        setTimeout(() => {
+          verifyOtpBtn.innerHTML = original; verifyOtpBtn.disabled = false;
+          showView('browse'); loadBrowse(); checkAnnouncements();
+        }, 700);
+      } else {
+        showToast(data.message || 'Invalid OTP', 'error');
+        verifyOtpBtn.innerHTML = original; verifyOtpBtn.disabled = false;
+      }
+    } catch (err) {
+      showToast('Network error', 'error');
+      verifyOtpBtn.innerHTML = original; verifyOtpBtn.disabled = false;
+    }
+  });
+
+  // User chip & role UI
   function updateUserChip() {
     const chip = $('#userChip');
     const logoutBtn = $('#logoutBtn');
@@ -458,9 +428,9 @@
       if (navUpload)    navUpload.parentElement.style.display    = 'none';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
       if (navAuth)      navAuth.parentElement.style.display      = 'flex';
-      if (heroJoin)     heroJoin.style.display     = 'inline-flex';
-      if (authTabs)     authTabs.style.display     = 'flex';
-      if (annFormCard)  annFormCard.style.display  = 'none';
+      if (heroJoin)     heroJoin.style.display = 'inline-flex';
+      if (authTabs)     authTabs.style.display = 'flex';
+      if (annFormCard)  annFormCard.style.display = 'none';
       return;
     }
 
@@ -468,25 +438,24 @@
     if (navAuth)  navAuth.parentElement.style.display  = 'none';
     if (heroJoin) heroJoin.style.display = 'none';
     if (authTabs) authTabs.style.display = 'none';
-
     if (navAnnounce) navAnnounce.parentElement.style.display = 'flex';
 
     if (role === 'super_admin') {
       if (navDashboard) navDashboard.parentElement.style.display = 'flex';
       if (navUpload)    navUpload.parentElement.style.display    = 'flex';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'flex';
-      if (annFormCard)  annFormCard.style.display                = 'block';
+      if (annFormCard)  annFormCard.style.display = 'block';
       refreshPendingBadge();
     } else if (role === 'admin') {
       if (navDashboard) navDashboard.parentElement.style.display = 'flex';
       if (navUpload)    navUpload.parentElement.style.display    = 'flex';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
-      if (annFormCard)  annFormCard.style.display                = 'none';
+      if (annFormCard)  annFormCard.style.display = 'none';
     } else {
       if (navDashboard) navDashboard.parentElement.style.display = 'none';
       if (navUpload)    navUpload.parentElement.style.display    = 'none';
       if (navAdmin)     navAdmin.parentElement.style.display     = 'none';
-      if (annFormCard)  annFormCard.style.display                = 'none';
+      if (annFormCard)  annFormCard.style.display = 'none';
     }
   }
 
@@ -495,28 +464,17 @@
     try {
       const data = await apiGet(MAT_API + '?action=list&status=pending');
       if (data.success) {
-        const count = data.materials.length;
+        const count = (data.materials || []).length;
         const badge = document.getElementById('pendingBadge');
-        if (badge) {
-          badge.textContent = count;
-          badge.style.display = count > 0 ? 'inline-block' : 'none';
-        }
+        if (badge) { badge.textContent = count; badge.style.display = count > 0 ? 'inline-block' : 'none'; }
       }
     } catch (e) {}
   }
 
-  function seenKey() {
-    return 'zmotto_seen_announcements_' + (currentUser ? currentUser.id : 'guest');
-  }
-
-  function getSeenIds() {
-    try { return JSON.parse(localStorage.getItem(seenKey()) || '[]'); }
-    catch (e) { return []; }
-  }
-
-  function markSeen(ids) {
-    localStorage.setItem(seenKey(), JSON.stringify(ids));
-  }
+  // Announcements
+  function seenKey() { return 'zmotto_seen_announcements_' + (currentUser ? currentUser.id : 'guest'); }
+  function getSeenIds() { try { return JSON.parse(localStorage.getItem(seenKey()) || '[]'); } catch (e) { return []; } }
+  function markSeen(ids) { localStorage.setItem(seenKey(), JSON.stringify(ids)); }
 
   async function checkAnnouncements() {
     if (!currentUser) return;
@@ -524,20 +482,11 @@
       const data = await apiGet(ANN_API + '?action=list');
       if (!data.success) return;
       cachedAnnouncements = data.announcements || [];
-
       const seen = getSeenIds();
       const unseen = cachedAnnouncements.filter(a => !seen.includes(a.id));
-
       const badge = document.getElementById('announceBadge');
-      if (badge) {
-        badge.textContent = unseen.length;
-        badge.style.display = unseen.length > 0 ? 'inline-block' : 'none';
-      }
-
-      if (unseen.length > 0) {
-        const latest = unseen[0];
-        showToast('📢 Announcement: ' + latest.title, 'announce');
-      }
+      if (badge) { badge.textContent = unseen.length; badge.style.display = unseen.length > 0 ? 'inline-block' : 'none'; }
+      if (unseen.length > 0) showToast('📢 Announcement: ' + unseen[0].title, 'announce');
     } catch (e) {}
   }
 
@@ -549,22 +498,10 @@
       const data = await apiGet(ANN_API + '?action=list');
       if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
       cachedAnnouncements = data.announcements || [];
-
-      const seen = getSeenIds();
-      const unseen = cachedAnnouncements.filter(a => !seen.includes(a.id));
-      const badge = document.getElementById('announceBadge');
-      if (badge) {
-        badge.textContent = unseen.length;
-        badge.style.display = unseen.length > 0 ? 'inline-block' : 'none';
-      }
-
       markSeen(cachedAnnouncements.map(a => a.id));
-
-      if (!cachedAnnouncements.length) {
-        box.innerHTML = '<p style="color:#64748b;">Hakuna matangazo bado.</p>';
-        return;
-      }
-
+      const badge = document.getElementById('announceBadge');
+      if (badge) badge.style.display = 'none';
+      if (!cachedAnnouncements.length) { box.innerHTML = '<p style="color:#64748b;">Hakuna matangazo bado.</p>'; return; }
       box.innerHTML = cachedAnnouncements.map(a => `
         <div class="announce-card">
           <h4>📢 ${escapeHtml(a.title)}</h4>
@@ -580,11 +517,8 @@
           ` : ''}
         </div>
       `).join('');
-
       $all('[data-del-ann]', box).forEach(btn => btn.addEventListener('click', () => deleteAnnouncement(btn.dataset.delAnn)));
-    } catch (err) {
-      box.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
-    }
+    } catch (err) { box.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
   }
 
   async function deleteAnnouncement(id) {
@@ -594,51 +528,34 @@
     else showToast(data.message || 'Failed', 'error');
   }
 
-  const announceForm = document.getElementById('announceForm');
-  if (announceForm) {
-    announceForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const title = document.getElementById('annTitle').value.trim();
-      const message = document.getElementById('annMessage').value.trim();
-      if (title.length < 3) { showToast('Title must be 3+ chars', 'error'); return; }
-      if (!message) { showToast('Message required', 'error'); return; }
+  $('#announceForm')?.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const title = $('#annTitle').value.trim();
+    const message = $('#annMessage').value.trim();
+    if (title.length < 3) { showToast('Title must be 3+ chars', 'error'); return; }
+    if (!message) { showToast('Message required', 'error'); return; }
+    const btn = $('#announceBtn'), original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Publishing...'; btn.disabled = true;
+    try {
+      const data = await apiPostJson(ANN_API + '?action=create', { title, message });
+      if (data.success) { showToast('Announcement published', 'success'); e.target.reset(); loadAnnouncements(); }
+      else showToast(data.message || 'Failed', 'error');
+    } catch (err) { showToast('Network error', 'error'); }
+    btn.innerHTML = original; btn.disabled = false;
+  });
 
-      const btn = document.getElementById('announceBtn');
-      const original = btn.innerHTML;
-      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Publishing...';
-      btn.disabled = true;
+  $('#logoutBtn')?.addEventListener('click', async () => {
+    try { await apiPostJson(AUTH_API + '?action=logout', {}); } catch (e) {}
+    currentUser = null;
+    updateUserChip();
+    closeSidebar();
+    showToast('Logged out');
+    showView('home');
+  });
 
-      try {
-        const data = await apiPostJson(ANN_API + '?action=create', { title, message });
-        if (data.success) {
-          showToast('Announcement published', 'success');
-          announceForm.reset();
-          loadAnnouncements();
-        } else {
-          showToast(data.message || 'Failed', 'error');
-        }
-      } catch (err) {
-        showToast('Network error', 'error');
-      }
-      btn.innerHTML = original; btn.disabled = false;
-    });
-  }
-
-  const logoutBtn = $('#logoutBtn');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', async () => {
-      try { await apiPostJson(AUTH_API + '?action=logout', {}); } catch (e) {}
-      currentUser = null;
-      updateUserChip();
-      closeSidebar();
-      showToast('Logged out');
-      showView('home');
-    });
-  }
-
+  // Google
   function initGoogle() {
-    if (!window.google || !GOOGLE_CLIENT_ID) return;
-    if (GOOGLE_CLIENT_ID.indexOf('WEKA_') === 0) return;
+    if (!window.google || !GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith('WEKA_')) return;
     google.accounts.id.initialize({
       client_id: GOOGLE_CLIENT_ID,
       callback: handleGoogleCredential,
@@ -648,12 +565,7 @@
     const btn = document.getElementById('googleBtn');
     if (btn) {
       btn.innerHTML = '';
-      google.accounts.id.renderButton(btn, {
-        theme: 'outline',
-        size: 'large',
-        width: 220,
-        text: 'continue_with'
-      });
+      google.accounts.id.renderButton(btn, { theme: 'outline', size: 'large', width: 220, text: 'continue_with' });
     }
   }
 
@@ -664,156 +576,16 @@
         currentUser = data.user;
         updateUserChip();
         showToast(`Welcome, ${data.user.full_name}!`, 'success');
-        showView('browse'); loadBrowse();
-        checkAnnouncements();
-      } else {
-        showToast(data.message || 'Google login failed', 'error');
-      }
-    } catch (err) {
-      showToast('Network error', 'error');
-    }
+        showView('browse'); loadBrowse(); checkAnnouncements();
+      } else showToast(data.message || 'Google login failed', 'error');
+    } catch (err) { showToast('Network error', 'error'); }
   }
 
-  function myUploadCardHtml(m) {
-    const catLabels = { past_paper: 'Past paper', slide: 'Slide', ue_solved: 'UE solved' };
-    const statusLabels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
-    return `
-      <div class="material-card">
-        <div class="material-top">
-          <span class="badge ${m.category}">${catLabels[m.category] || m.category}</span>
-          <span class="badge status-${m.status}">${statusLabels[m.status] || m.status}</span>
-        </div>
-        <h4>${escapeHtml(m.title)}</h4>
-        <div class="material-meta">
-          ${m.course_code ? `<span><i class="fas fa-book"></i> ${escapeHtml(m.course_code)}</span>` : ''}
-          ${m.college ? `<span><i class="fas fa-university"></i> ${escapeHtml(m.college)}</span>` : ''}
-          ${m.year ? `<span><i class="fas fa-layer-group"></i> ${yearLabel(m.year)}</span>` : ''}
-          ${m.semester ? `<span><i class="fas fa-calendar"></i> Sem ${escapeHtml(m.semester)}</span>` : ''}
-          <span><i class="fas fa-download"></i> ${m.downloads || 0}</span>
-        </div>
-        ${m.description ? `<div class="material-desc">${escapeHtml(m.description)}</div>` : ''}
-        <div class="material-actions">
-          <a class="btn-sm primary" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener"><i class="fas fa-download"></i> Open</a>
-          <button class="btn-sm danger" data-del-mat="${m.id}"><i class="fas fa-trash"></i> Delete</button>
-        </div>
-      </div>
-    `;
-  }
-
-  async function loadMyUploads() {
-    if (!currentUser) return;
-    const box = $('#myUploadsList');
-    if (!box) return;
-    box.innerHTML = '<p style="color:#64748b;">Loading...</p>';
-    try {
-      const data = await apiGet(MAT_API + '?action=list');
-      if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
-      const mine = (data.materials || []).filter(m => m.uploaded_by === currentUser.id);
-      if (!mine.length) {
-        box.innerHTML = '<p style="color:#64748b;">No uploads yet.</p>';
-        return;
-      }
-      box.innerHTML = mine.map(myUploadCardHtml).join('');
-      $all('[data-del-mat]', box).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.delMat)));
-    } catch (err) {
-      box.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
-    }
-  }
-
-  async function deleteMaterial(id) {
-    if (!confirm('Delete this material?')) return;
-    const data = await apiPostJson(MAT_API + '?action=delete', { id: Number(id) });
-    if (data.success) {
-      showToast('Deleted', 'success');
-      loadMyUploads();
-      loadDashboard();
-      refreshPendingBadge();
-    } else {
-      showToast(data.message || 'Delete failed', 'error');
-    }
-  }
-
-  async function loadDashboard() {
-    if (!currentUser) return;
-    const statsBox = $('#dashStats');
-    const recentBox = $('#dashRecent');
-    if (!statsBox || !recentBox) return;
-    statsBox.innerHTML = '<p style="color:#64748b;">Loading...</p>';
-    recentBox.innerHTML = '';
-
-    try {
-      const data = await apiGet(MAT_API + '?action=list');
-      if (!data.success) {
-        statsBox.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`;
-        return;
-      }
-
-      const mine = data.materials.filter(m => m.uploaded_by === currentUser.id);
-      const total = mine.length;
-      const pending = mine.filter(m => m.status === 'pending').length;
-      const approved = mine.filter(m => m.status === 'approved').length;
-      const rejected = mine.filter(m => m.status === 'rejected').length;
-      const downloads = mine.reduce((s, m) => s + (m.downloads || 0), 0);
-
-      statsBox.innerHTML = `
-        <div class="stat-mini"><h4>${total}</h4><p>My uploads</p></div>
-        <div class="stat-mini"><h4>${pending}</h4><p>Pending</p></div>
-        <div class="stat-mini"><h4>${approved}</h4><p>Approved</p></div>
-        <div class="stat-mini"><h4>${rejected}</h4><p>Rejected</p></div>
-        <div class="stat-mini"><h4>${downloads}</h4><p>Downloads</p></div>
-      `;
-
-      if (!mine.length) {
-        recentBox.innerHTML = '<p style="color:#64748b;">You have not uploaded any materials yet.</p>';
-      } else {
-        recentBox.innerHTML = mine.slice(0, 6).map(m => myUploadCardHtml(m)).join('');
-        $all('[data-del-mat]', recentBox).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.delMat)));
-      }
-    } catch (err) {
-      statsBox.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
-    }
-  }
-
-  async function loadBrowse() {
-    const q = $('#filterQ')?.value.trim() || '';
-    const category = $('#filterCategory')?.value || '';
-    const course = $('#filterCourse')?.value.trim() || '';
-    const college = $('#filterCollege')?.value || '';
-    const semester = $('#filterSemester')?.value || '';
-    const year = selectedBrowseYear;
-
-    const params = new URLSearchParams({ action: 'list' });
-    if (q) params.set('q', q);
-    if (category) params.set('category', category);
-    if (course) params.set('course', course);
-    if (college) params.set('college', college);
-    if (semester) params.set('semester', semester);
-    if (year) params.set('year', year);
-
-    const grid = $('#browseGrid');
-    if (!grid) return;
-    grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
-
-    try {
-      const data = await apiGet(MAT_API + '?' + params.toString());
-      if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
-      if (!data.materials.length) { grid.innerHTML = '<p style="color:#64748b;">No materials match your filters.</p>'; return; }
-      grid.innerHTML = data.materials.map(matCardHtml).join('');
-      $all('[data-download-id]', grid).forEach(btn => btn.addEventListener('click', () => trackDownload(btn.dataset.downloadId)));
-    } catch (err) {
-      grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>';
-    }
-  }
-
+  // Materials, Dashboard, Upload, Admin
   function yearLabel(y) {
     if (!y) return '';
     const n = parseInt(y, 10);
-    if (n === 1) return '1st';
-    if (n === 2) return '2nd';
-    if (n === 3) return '3rd';
-    if (n === 4) return '4th';
-    if (n === 5) return '5th';
-    return y + 'th';
+    return ({ 1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: '5th' })[n] || (y + 'th');
   }
 
   function matCardHtml(m) {
@@ -842,94 +614,153 @@
     `;
   }
 
+  function myUploadCardHtml(m) {
+    return matCardHtml(m) + `
+      <div class="material-actions" style="margin-top:8px;">
+        <button class="btn-sm danger" data-del-mat="${m.id}"><i class="fas fa-trash"></i> Delete</button>
+      </div>
+    `;
+  }
+
   async function trackDownload(id) {
     try { await apiGet(MAT_API + '?action=download&id=' + encodeURIComponent(id)); } catch (e) {}
   }
 
-  const filterBtn = $('#filterBtn');
-  const filterQ = $('#filterQ');
-  if (filterBtn) filterBtn.addEventListener('click', loadBrowse);
-  if (filterQ) filterQ.addEventListener('keypress', e => { if (e.key === 'Enter') loadBrowse(); });
+  async function deleteMaterial(id) {
+    if (!confirm('Delete this material?')) return;
+    const data = await apiPostJson(MAT_API + '?action=delete', { id: Number(id) });
+    if (data.success) {
+      showToast('Deleted', 'success');
+      loadMyUploads(); loadDashboard(); refreshPendingBadge();
+    } else showToast(data.message || 'Delete failed', 'error');
+  }
 
-  const uploadForm = $('#uploadForm');
-  if (uploadForm) {
-    uploadForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const formData = new FormData();
-      formData.append('title', $('#upTitle').value.trim());
-      formData.append('description', $('#upDesc').value.trim());
-      formData.append('category', $('#upCategory').value);
-      formData.append('course_code', $('#upCourse').value.trim());
-      formData.append('college', $('#upCollege').value);
-      formData.append('year', selectedUploadYear);
-      formData.append('semester', $('#upSemester').value);
+  async function loadMyUploads() {
+    if (!currentUser) return;
+    const box = $('#myUploadsList');
+    if (!box) return;
+    box.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+    try {
+      const data = await apiGet(MAT_API + '?action=list');
+      if (!data.success) { box.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      const mine = (data.materials || []).filter(m => m.uploaded_by === currentUser.id);
+      if (!mine.length) { box.innerHTML = '<p style="color:#64748b;">No uploads yet.</p>'; return; }
+      box.innerHTML = mine.map(myUploadCardHtml).join('');
+      $all('[data-del-mat]', box).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.delMat)));
+    } catch (err) { box.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
+  }
 
-      const fileInput = $('#upFile');
-      if (fileInput.files[0]) formData.append('file', fileInput.files[0]);
+  async function loadDashboard() {
+    if (!currentUser) return;
+    const statsBox = $('#dashStats'), recentBox = $('#dashRecent');
+    if (!statsBox || !recentBox) return;
+    statsBox.innerHTML = '<p style="color:#64748b;">Loading...</p>'; recentBox.innerHTML = '';
+    try {
+      const data = await apiGet(MAT_API + '?action=list');
+      if (!data.success) { statsBox.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      const mine = (data.materials || []).filter(m => m.uploaded_by === currentUser.id);
+      statsBox.innerHTML = `
+        <div class="stat-mini"><h4>${mine.length}</h4><p>My uploads</p></div>
+        <div class="stat-mini"><h4>${mine.filter(m => m.status === 'pending').length}</h4><p>Pending</p></div>
+        <div class="stat-mini"><h4>${mine.filter(m => m.status === 'approved').length}</h4><p>Approved</p></div>
+        <div class="stat-mini"><h4>${mine.filter(m => m.status === 'rejected').length}</h4><p>Rejected</p></div>
+        <div class="stat-mini"><h4>${mine.reduce((s, m) => s + (m.downloads || 0), 0)}</h4><p>Downloads</p></div>
+      `;
+      recentBox.innerHTML = mine.length ? mine.slice(0, 6).map(myUploadCardHtml).join('') : '<p style="color:#64748b;">No uploads yet.</p>';
+      $all('[data-del-mat]', recentBox).forEach(btn => btn.addEventListener('click', () => deleteMaterial(btn.dataset.delMat)));
+    } catch (err) { statsBox.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
+  }
 
-      if (!formData.get('title')) { showToast('Title required', 'error'); return; }
-      if (!fileInput.files[0]) { showToast('File required', 'error'); return; }
+  async function loadBrowse() {
+    const params = new URLSearchParams({ action: 'list' });
+    const q = $('#filterQ')?.value.trim();
+    const category = $('#filterCategory')?.value;
+    const course = $('#filterCourse')?.value.trim();
+    const college = $('#filterCollege')?.value;
+    const semester = $('#filterSemester')?.value;
+    if (q) params.set('q', q);
+    if (category) params.set('category', category);
+    if (course) params.set('course', course);
+    if (college) params.set('college', college);
+    if (semester) params.set('semester', semester);
+    if (selectedBrowseYear) params.set('year', selectedBrowseYear);
 
-      const btn = $('#uploadBtn');
-      const original = btn.innerHTML;
-      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading... (please wait)';
-      btn.disabled = true;
+    const grid = $('#browseGrid');
+    if (!grid) return;
+    grid.innerHTML = '<p style="color:#64748b;">Loading...</p>';
+    try {
+      const data = await apiGet(MAT_API + '?' + params.toString());
+      if (!data.success) { grid.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(data.message)}</p>`; return; }
+      if (!(data.materials || []).length) { grid.innerHTML = '<p style="color:#64748b;">No materials match your filters.</p>'; return; }
+      grid.innerHTML = data.materials.map(matCardHtml).join('');
+      $all('[data-download-id]', grid).forEach(btn => btn.addEventListener('click', () => trackDownload(btn.dataset.downloadId)));
+    } catch (err) { grid.innerHTML = '<p style="color:#b91c1c;">Network error</p>'; }
+  }
 
-      const progressWrap = document.getElementById('uploadProgress');
-      const progressBar = document.getElementById('uploadProgressBar');
-      const progressText = document.getElementById('uploadProgressText');
-      if (progressWrap) progressWrap.style.display = 'block';
-      let pct = 0;
-      const interval = setInterval(() => {
-        pct = Math.min(pct + 7, 95);
-        if (progressBar) progressBar.style.width = pct + '%';
-        if (progressText) progressText.textContent = `Uploading... ${pct}%`;
-      }, 500);
+  $('#filterBtn')?.addEventListener('click', loadBrowse);
+  $('#filterQ')?.addEventListener('keypress', e => { if (e.key === 'Enter') loadBrowse(); });
 
-      try {
-        const data = await apiPostForm(MAT_API + '?action=upload', formData);
-        clearInterval(interval);
-        if (progressBar) progressBar.style.width = '100%';
-        if (progressText) progressText.textContent = 'Done ✅';
+  $('#uploadForm')?.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const fileInput = $('#upFile');
+    const title = $('#upTitle').value.trim();
+    if (!title) { showToast('Title required', 'error'); return; }
+    if (!fileInput.files[0]) { showToast('File required', 'error'); return; }
 
-        if (data.success) {
-          showToast('Uploaded — auto-approves in 2 min if not reviewed', 'success');
-          uploadForm.reset();
-          selectedUploadYear = '';
-          const row = document.getElementById('upYearTagRow');
-          if (row) {
-            $all('.tag-pill', row).forEach(p => p.classList.remove('active'));
-            const first = row.querySelector('.tag-pill[data-year=""]');
-            if (first) first.classList.add('active');
-          }
-          btn.innerHTML = original; btn.disabled = false;
-          loadMyUploads();
-          if (currentUser && currentUser.role === 'super_admin') refreshPendingBadge();
-        } else {
-          showToast(data.message || 'Upload failed', 'error');
-          btn.innerHTML = original; btn.disabled = false;
-        }
-      } catch (err) {
-        clearInterval(interval);
-        showToast('Network error', 'error');
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('description', $('#upDesc').value.trim());
+    formData.append('category', $('#upCategory').value);
+    formData.append('course_code', $('#upCourse').value.trim());
+    formData.append('college', $('#upCollege').value);
+    formData.append('year', selectedUploadYear);
+    formData.append('semester', $('#upSemester').value);
+    formData.append('file', fileInput.files[0]);
+
+    const btn = $('#uploadBtn'), original = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading...'; btn.disabled = true;
+
+    const progressWrap = $('#uploadProgress'), progressBar = $('#uploadProgressBar'), progressText = $('#uploadProgressText');
+    if (progressWrap) progressWrap.style.display = 'block';
+    let pct = 0;
+    const interval = setInterval(() => {
+      pct = Math.min(pct + 7, 95);
+      if (progressBar) progressBar.style.width = pct + '%';
+      if (progressText) progressText.textContent = `Uploading... ${pct}%`;
+    }, 500);
+
+    try {
+      const data = await apiPostForm(MAT_API + '?action=upload', formData);
+      clearInterval(interval);
+      if (progressBar) progressBar.style.width = '100%';
+      if (progressText) progressText.textContent = 'Done ✅';
+      if (data.success) {
+        showToast('Uploaded!', 'success');
+        e.target.reset();
+        selectedUploadYear = '';
+        btn.innerHTML = original; btn.disabled = false;
+        loadMyUploads();
+        if (currentUser?.role === 'super_admin') refreshPendingBadge();
+      } else {
+        showToast(data.message || 'Upload failed', 'error');
         btn.innerHTML = original; btn.disabled = false;
       }
-    });
-  }
+    } catch (err) {
+      clearInterval(interval);
+      showToast('Network error', 'error');
+      btn.innerHTML = original; btn.disabled = false;
+    }
+  });
 
   async function loadAdminPanel() {
     if (!currentUser || currentUser.role !== 'super_admin') return;
-    const statsBox = $('#adminStats');
-    const pendingBox = $('#pendingList');
-    const usersBox = $('#usersTableBody');
-
+    const statsBox = $('#adminStats'), pendingBox = $('#pendingList'), usersBox = $('#usersTableBody');
     try {
       const [statsRes, pendingRes, usersRes] = await Promise.all([
         apiGet(ADM_API + '?action=stats'),
         apiGet(MAT_API + '?action=list&status=pending'),
         apiGet(ADM_API + '?action=users')
       ]);
-
       if (statsRes.success && statsBox) {
         const s = statsRes.stats;
         statsBox.innerHTML = `
@@ -941,20 +772,12 @@
           <div class="stat-mini"><h4>${s.downloads}</h4><p>Downloads</p></div>
         `;
       }
-
       if (pendingRes.success && pendingBox) {
         const list = pendingRes.materials || [];
         pendingBox.innerHTML = list.length ? list.map(m => `
           <div class="material-card">
-            <div class="material-top">
-              <span class="badge ${m.category}">${escapeHtml(m.category)}</span>
-              <span class="badge status-pending">Pending</span>
-            </div>
+            <div class="material-top"><span class="badge ${m.category}">${escapeHtml(m.category)}</span><span class="badge status-pending">Pending</span></div>
             <h4>${escapeHtml(m.title)}</h4>
-            <div class="material-meta">
-              <span>${escapeHtml(m.course_code || '')}</span>
-              <span>${escapeHtml(m.uploader_name || '')}</span>
-            </div>
             <div class="material-actions">
               <a class="btn-sm" href="${escapeHtml(m.file_path)}" target="_blank" rel="noopener">Preview</a>
               <button class="btn-sm success" data-review="${m.id}" data-decision="approved">Approve</button>
@@ -962,12 +785,8 @@
             </div>
           </div>
         `).join('') : '<p style="color:#64748b;">No pending materials.</p>';
-
-        $all('[data-review]', pendingBox).forEach(btn => {
-          btn.addEventListener('click', () => reviewMaterial(Number(btn.dataset.review), btn.dataset.decision));
-        });
+        $all('[data-review]', pendingBox).forEach(btn => btn.addEventListener('click', () => reviewMaterial(Number(btn.dataset.review), btn.dataset.decision)));
       }
-
       if (usersRes.success && usersBox) {
         usersBox.innerHTML = (usersRes.users || []).map(u => `
           <tr>
@@ -976,44 +795,27 @@
             <td>${escapeHtml(u.email)}</td>
             <td>${escapeHtml(u.role)}</td>
             <td>${u.is_active ? 'Active' : 'Disabled'}</td>
-            <td>
-              ${u.role !== 'super_admin' ? `
-                <button class="btn-sm" data-toggle-user="${u.id}">${u.is_active ? 'Disable' : 'Enable'}</button>
-              ` : ''}
-            </td>
+            <td>${u.role !== 'super_admin' ? `<button class="btn-sm" data-toggle-user="${u.id}">${u.is_active ? 'Disable' : 'Enable'}</button>` : ''}</td>
           </tr>
         `).join('');
-
-        $all('[data-toggle-user]', usersBox).forEach(btn => {
-          btn.addEventListener('click', () => toggleUser(Number(btn.dataset.toggleUser)));
-        });
+        $all('[data-toggle-user]', usersBox).forEach(btn => btn.addEventListener('click', () => toggleUser(Number(btn.dataset.toggleUser))));
       }
-    } catch (err) {
-      showToast('Failed to load admin panel', 'error');
-    }
+    } catch (err) { showToast('Failed to load admin panel', 'error'); }
   }
 
   async function reviewMaterial(id, decision) {
     const data = await apiPostJson(ADM_API + '?action=review_material', { id, decision });
-    if (data.success) {
-      showToast(`Material ${decision}`, 'success');
-      loadAdminPanel();
-      refreshPendingBadge();
-    } else {
-      showToast(data.message || 'Review failed', 'error');
-    }
+    if (data.success) { showToast(`Material ${decision}`, 'success'); loadAdminPanel(); refreshPendingBadge(); }
+    else showToast(data.message || 'Review failed', 'error');
   }
 
   async function toggleUser(id) {
     const data = await apiPostJson(ADM_API + '?action=toggle_user', { id });
-    if (data.success) {
-      showToast('User status updated', 'success');
-      loadAdminPanel();
-    } else {
-      showToast(data.message || 'Action failed', 'error');
-    }
+    if (data.success) { showToast('User status updated', 'success'); loadAdminPanel(); }
+    else showToast(data.message || 'Action failed', 'error');
   }
 
+  // Init
   window.addEventListener('DOMContentLoaded', async function () {
     initGoogle();
     try {
