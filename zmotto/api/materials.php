@@ -1,10 +1,7 @@
 <?php
 declare(strict_types=1);
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
+if (session_status() === PHP_SESSION_NONE) session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/db.php';
@@ -30,14 +27,33 @@ function requireRole(array $allowed): array {
 
 try {
     $pdo->exec('ALTER TABLE materials ADD COLUMN IF NOT EXISTS downloads INTEGER DEFAULT 0');
+    $pdo->exec('ALTER TABLE materials ADD COLUMN IF NOT EXISTS college VARCHAR(30)');
+    $pdo->exec('ALTER TABLE materials ADD COLUMN IF NOT EXISTS semester VARCHAR(10)');
+    $pdo->exec('ALTER TABLE materials ADD COLUMN IF NOT EXISTS year INT');
 } catch (PDOException $e) {}
+
+// AUTO-APPROVE materials zilizopita dakika 2 bila kuidhinishwa
+try {
+    $pdo->exec("
+        UPDATE materials
+        SET status = 'approved', approved_at = NOW(), updated_at = NOW()
+        WHERE status = 'pending'
+          AND created_at <= NOW() - INTERVAL '2 minutes'
+    ");
+} catch (PDOException $e) {}
+
+$VALID_COLLEGES = ['COED', 'COBE', 'COHSS', 'CNMS', 'COESE', 'SONPH', 'CIVE'];
+$VALID_YEARS = ['1st', '2nd', '3rd', '4th', '5th'];
+$VALID_SEMESTERS = ['I', 'II'];
 
 if ($action === 'list') {
     $user = requireAuth();
     $q        = trim($_GET['q'] ?? '');
     $category = trim($_GET['category'] ?? '');
     $course   = trim($_GET['course'] ?? '');
+    $college  = trim($_GET['college'] ?? '');
     $year     = trim($_GET['year'] ?? '');
+    $semester = trim($_GET['semester'] ?? '');
     $status   = trim($_GET['status'] ?? '');
 
     $sql = 'SELECT m.*, u.full_name AS uploader_name, a.full_name AS approver_name
@@ -65,11 +81,24 @@ if ($action === 'list') {
     }
     if ($course !== '') {
         $sql .= ' AND m.course_code ILIKE :course';
-        $params['course'] = '%' . $course . '%';
+        $params['course'] = '%' . strtoupper($course) . '%';
     }
-    if ($year !== '' && ctype_digit($year)) {
-        $sql .= ' AND m.year = :year';
-        $params['year'] = (int)$year;
+    if ($college !== '' && in_array(strtoupper($college), $VALID_COLLEGES, true)) {
+        $sql .= ' AND m.college = :college';
+        $params['college'] = strtoupper($college);
+    }
+    if ($year !== '') {
+        if (in_array($year, $VALID_YEARS, true)) {
+            $sql .= ' AND m.year = :year';
+            $params['year'] = (int)substr($year, 0, 1);
+        } elseif (ctype_digit($year)) {
+            $sql .= ' AND m.year = :year';
+            $params['year'] = (int)$year;
+        }
+    }
+    if ($semester !== '' && in_array($semester, $VALID_SEMESTERS, true)) {
+        $sql .= ' AND m.semester = :semester';
+        $params['semester'] = $semester;
     }
 
     $sql .= ' ORDER BY m.created_at DESC LIMIT 200';
@@ -85,11 +114,14 @@ if ($action === 'upload') {
     $title       = trim($_POST['title'] ?? '');
     $description = trim($_POST['description'] ?? '');
     $category    = trim($_POST['category'] ?? '');
-    $course      = trim($_POST['course_code'] ?? '');
-    $year        = trim($_POST['year'] ?? '');
+    $course      = strtoupper(trim($_POST['course_code'] ?? ''));
+    $college     = strtoupper(trim($_POST['college'] ?? ''));
+    $yearRaw     = trim($_POST['year'] ?? '');
+    $semester    = trim($_POST['semester'] ?? '');
 
     if ($title === '') jsonResponse(false, 'Title is required');
     if (!in_array($category, ['past_paper','slide','ue_solved'], true)) jsonResponse(false, 'Invalid category');
+    if ($college !== '' && !in_array($college, $VALID_COLLEGES, true)) jsonResponse(false, 'Invalid college');
     if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
         $err = $_FILES['file']['error'] ?? 'no file';
         jsonResponse(false, 'File is required (error code: ' . $err . ')');
@@ -108,6 +140,13 @@ if ($action === 'upload') {
     if (!in_array($mime, $allowedMimes, true)) jsonResponse(false, 'File type not allowed');
     if ($file['size'] > 25 * 1024 * 1024) jsonResponse(false, 'File too large (max 25MB)');
 
+    $yearNum = null;
+    if (in_array($yearRaw, $VALID_YEARS, true)) {
+        $yearNum = (int)substr($yearRaw, 0, 1);
+    } elseif (ctype_digit($yearRaw)) {
+        $yearNum = (int)$yearRaw;
+    }
+
     $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
     $safeName = bin2hex(random_bytes(12)) . '.' . $ext;
 
@@ -115,24 +154,26 @@ if ($action === 'upload') {
     if (!$gh['success']) jsonResponse(false, $gh['message']);
 
     $stmt = $pdo->prepare('
-        INSERT INTO materials (title, description, category, course_code, year, file_path, file_name, file_size, mime_type, uploaded_by, status)
-        VALUES (:title, :desc, :cat, :course, :year, :path, :fname, :size, :mime, :uid, \'pending\')
+        INSERT INTO materials (title, description, category, course_code, college, year, semester, file_path, file_name, file_size, mime_type, uploaded_by, status)
+        VALUES (:title, :desc, :cat, :course, :college, :year, :sem, :path, :fname, :size, :mime, :uid, \'pending\')
         RETURNING *
     ');
     $stmt->execute([
-        'title'  => $title,
-        'desc'   => $description,
-        'cat'    => $category,
-        'course' => $course,
-        'year'   => ($year !== '' && ctype_digit($year)) ? (int)$year : null,
-        'path'   => $gh['url'],
-        'fname'  => $file['name'],
-        'size'   => $file['size'],
-        'mime'   => $mime,
-        'uid'    => $user['id'],
+        'title'   => $title,
+        'desc'    => $description,
+        'cat'     => $category,
+        'course'  => $course,
+        'college' => $college !== '' ? $college : null,
+        'year'    => $yearNum,
+        'sem'     => $semester !== '' ? $semester : null,
+        'path'    => $gh['url'],
+        'fname'   => $file['name'],
+        'size'    => $file['size'],
+        'mime'    => $mime,
+        'uid'     => $user['id'],
     ]);
 
-    jsonResponse(true, 'Uploaded to GitHub — pending approval', ['material' => $stmt->fetch()]);
+    jsonResponse(true, 'Uploaded — pending approval (auto-approves in 2 min)', ['material' => $stmt->fetch()]);
 }
 
 if ($action === 'update') {
@@ -153,21 +194,32 @@ if ($action === 'update') {
     $title = trim($body['title'] ?? $mat['title']);
     $desc  = trim($body['description'] ?? $mat['description']);
     $cat   = $body['category'] ?? $mat['category'];
-    $course = trim($body['course_code'] ?? $mat['course_code']);
-    $year  = $body['year'] ?? $mat['year'];
+    $course = strtoupper(trim($body['course_code'] ?? $mat['course_code']));
+    $college = strtoupper(trim($body['college'] ?? $mat['college']));
+    $yearRaw = $body['year'] ?? $mat['year'];
+    $semester = $body['semester'] ?? $mat['semester'];
 
     if ($title === '') jsonResponse(false, 'Title required');
     if (!in_array($cat, ['past_paper','slide','ue_solved'], true)) jsonResponse(false, 'Invalid category');
 
+    $yearNum = null;
+    if (is_string($yearRaw) && in_array($yearRaw, $VALID_YEARS, true)) {
+        $yearNum = (int)substr($yearRaw, 0, 1);
+    } elseif (ctype_digit((string)$yearRaw)) {
+        $yearNum = (int)$yearRaw;
+    }
+
     $stmt = $pdo->prepare('
         UPDATE materials
-        SET title=:title, description=:desc, category=:cat, course_code=:course, year=:year,
+        SET title=:title, description=:desc, category=:cat, course_code=:course,
+            college=:college, year=:year, semester=:sem,
             status=\'pending\', approved_by=NULL, approved_at=NULL, updated_at=NOW()
         WHERE id=:id RETURNING *
     ');
     $stmt->execute([
         'title' => $title, 'desc' => $desc, 'cat' => $cat,
-        'course' => $course, 'year' => ($year !== '' && $year !== null) ? (int)$year : null,
+        'course' => $course, 'college' => $college !== '' ? $college : null,
+        'year' => $yearNum, 'sem' => $semester !== '' ? $semester : null,
         'id' => $id
     ]);
 
