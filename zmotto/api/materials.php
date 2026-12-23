@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+set_time_limit(300);
+
 $cookieLifetime = 60 * 60 * 24 * 30;
 
 ini_set('session.use_strict_mode', '1');
@@ -68,6 +70,8 @@ $VALID_SEMESTERS = ['I', 'II'];
 
 if ($action === 'list') {
     $user = requireAuth();
+    session_write_close();
+
     $q        = trim($_GET['q'] ?? '');
     $category = trim($_GET['category'] ?? '');
     $course   = trim($_GET['course'] ?? '');
@@ -169,6 +173,8 @@ if ($action === 'upload') {
 
     $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
     $safeName = bin2hex(random_bytes(12)) . '.' . $ext;
+
+    session_write_close();
 
     $gh = ghUpload($file['tmp_name'], $safeName, $mime);
     if (!$gh['success']) jsonResponse(false, $gh['message']);
@@ -275,6 +281,8 @@ if ($action === 'delete') {
 
 if ($action === 'download') {
     $user = requireAuth();
+    session_write_close();
+
     $id = (int)($_GET['id'] ?? 0);
     if ($id <= 0) jsonResponse(false, 'Invalid material id');
 
