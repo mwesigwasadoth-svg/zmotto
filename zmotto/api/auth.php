@@ -9,6 +9,11 @@ ini_set('session.cookie_httponly', '1');
 ini_set('session.cookie_samesite', 'Lax');
 ini_set('session.gc_maxlifetime', (string)$cookieLifetime);
 
+if (getenv('REDIS_URL')) {
+    ini_set('session.save_handler', 'redis');
+    ini_set('session.save_path', getenv('REDIS_URL'));
+}
+
 session_set_cookie_params([
     'lifetime' => $cookieLifetime,
     'path'     => '/',
